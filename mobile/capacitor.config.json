@@ -1,0 +1,11 @@
+{
+  "appId": "com.asoc.orrery",
+  "appName": "Orrery",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  },
+  "ios": {
+    "contentInset": "always"
+  }
+}
