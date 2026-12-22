@@ -211,6 +211,7 @@
     });
     rows.sort(function (a, b) { return (a.next || 9e15) - (b.next || 9e15) || b.k - a.k; });
     T.clear(sum);
+    T.$('#m-rel').classList.toggle('none', !rows.length);
     sum.appendChild(el('b', null, T.plural(live, 'thing') + ' live'));
     sum.appendChild(document.createTextNode(', ' + mid + ' part way, ' + none + ' not started' + (waiting ? ', ' + T.plural(waiting, 'gate') + ' on you' : '') + '. '));
     sum.appendChild(document.createTextNode('What only a store knows is hatched as unknown until you mark it. '));

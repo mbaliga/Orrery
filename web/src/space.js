@@ -561,7 +561,7 @@
     if (C.nucleus.k) { g.font = '500 ' + small + 'px ' + T.SANS; g.fillStyle = rgba(INK, 0.45); g.fillText(C.nucleus.k.toUpperCase().split('').join(' '), cx, cy - big * 1.15); }
     g.font = '300 ' + big + 'px ' + T.SANS; g.fillStyle = rgba(INK, 0.95); g.fillText(clip(g, d.title, tw), cx, cy);
     g.font = '400 ' + small + 'px ' + T.MONO; g.fillStyle = rgba(INK, 0.55); g.fillText(clip(g, d.sub || '', tw), cx, cy + big * 0.95);
-    if (!C.nucleus.k) { g.fillStyle = rgba(INK, 0.32); g.fillText(clip(g, 'bars: commits, last four weeks', tw), cx, cy + big * 0.95 + small * 1.7); }
+    if (!C.nucleus.k && !T.noScan) { g.fillStyle = rgba(INK, 0.32); g.fillText(clip(g, 'bars: commits, last four weeks', tw), cx, cy + big * 0.95 + small * 1.7); }
     hits.push({ kind: 'nucleus', x0: cx - R * 0.5, y0: cy - big * 1.6, x1: cx + R * 0.5, y1: cy + big * 1.6, pri: 4 });
   }
   // flat: which arc is under the pointer, by angle, anywhere from the ribbons' edge out to the end of the labels

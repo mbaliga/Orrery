@@ -200,6 +200,7 @@
       host.appendChild(w);
     });
     var sit = T.sitting && T.sitting();
+    T.$('#m-widgets').classList.toggle('none', !any && T.ws.on());
     T.$('#widgetsNote').textContent = any ? '' : 'Nothing measured yet. Bring a file from the counter you already have — Settings → Data → Import a day file — or log a session in Body. Sitting is counted here while the page is in front of you' + (sit && !sit.stale ? ' (' + sit.mins + ' min since anything moved you)' : '') + '.';
   };
 

@@ -124,8 +124,11 @@
     var gates = T.tasks.filter(function (t) { return t.kind === 'gate' && t.status !== 'done'; });
     var held = T.tasks.filter(function (t) { return t.status !== 'done' && T.openBlockers(t).length; });
     var yours = gates.filter(function (g) { return g.owner === 'you'; }).length;
-    sum.appendChild(el('b', null, T.plural(gates.length, 'open gate')));
-    sum.appendChild(document.createTextNode(' hold ' + T.plural(held.length, 'task') + '. ' + yours + ' of them are yours to clear.'));
+    var none = !gates.length && !held.length;
+    T.$('#m-deps').classList.toggle('none', none && !SEED.chains.length);
+    if (none) sum.textContent = 'Nothing waits for anything. Say what a task waits for and the chain is drawn here.';
+    else sum.appendChild(el('b', null, T.plural(gates.length, 'open gate')));
+    if (!none) sum.appendChild(document.createTextNode(' hold ' + T.plural(held.length, 'task') + '. ' + yours + ' of them are yours to clear.'));
     T.$('#depsN').textContent = String(held.length);
 
     gates.forEach(function (g) { g._f = T.frees(g.id); });

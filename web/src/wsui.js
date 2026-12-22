@@ -304,6 +304,7 @@
   T.renderOwnDay = function () {
     var host = T.$('#ownDay'); if (!host) return; T.clear(host); host.hidden = !WS.on(); if (host.hidden) return;
     var empty = !T.tasks.length && !SEED.schedule.length && !T.notes.length;
+    T.$('#m-today').classList.toggle('none', empty);
     if (empty) host.appendChild(el('p', { class: 'own-0' }, 'Nothing here yet, and that is fine. Begin with one thing you have in hand.'));
     host.appendChild(el('div', { class: 'own-add' }, el('button', { class: 'kadd', on: { click: function () { T.edit('task'); } } }, '+ Task'), el('button', { class: 'kadd', on: { click: function () { T.edit('date'); } } }, '+ Date'), el('button', { class: 'kadd', on: { click: function () { T.edit('note'); } } }, '+ Note')));
     if (!empty && S.mode !== 'pano') T.renderDay(host, 0, { compact: true });

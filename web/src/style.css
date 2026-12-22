@@ -1317,3 +1317,11 @@ input[type=date].ws-text,input[type=datetime-local].ws-text{color-scheme:dark;mi
 [data-scan="0"] #m-agents,[data-scan="0"] #m-vitals,[data-scan="0"] #m-signal,[data-scan="0"] .sec-moved,[data-scan="0"] #sinceSum{display:none!important}
 [data-shell]:not([data-shell="browser"]) #fsBtn{display:none}
 [data-shell="android"] #askMic,[data-shell="ios"] #askMic,[data-shell="linux"] #askMic,[data-shell="windows"] #askMic,[data-shell="macos"] #askMic,[data-shell="ubuntutouch"] #askMic{display:none}
+/* an empty view is one sentence, not the furniture of a full one */
+.none .sec-needs,.none .sec-due,#m-widgets.none,#m-deps.none .chains,#m-deps.none .legend,#m-rel.none .deps-sum,#m-rel.none .rel-legend{display:none}
+.ws-choice:focus-visible{outline-offset:.35rem}
+/* a phone's top line: the lens keeps its name, and the year keeps its ring clear of the graph's tools */
+#app[data-mode="stack"] .hud-top{column-gap:.7rem}
+#app[data-mode="stack"] .top-r{gap:.75rem}
+#app[data-mode="stack"] .top-r .hud-l{letter-spacing:.12em}
+@media (max-width:699px){.year-tb{display:none}}
