@@ -41,7 +41,8 @@ jobs:
         working-directory: ubuntu-touch
         run: |
           python3 -m venv "$RUNNER_TEMP/clickable" && "$RUNNER_TEMP/clickable/bin/pip" install --quiet clickable-ut==8.10.0
-          "$RUNNER_TEMP/clickable/bin/clickable" build --arch all --non-interactive --output "$PWD/out"
+          mkdir "$RUNNER_TEMP/shim" && install -m 755 tests/podman-as-root.sh "$RUNNER_TEMP/shim/podman"
+          PATH="$RUNNER_TEMP/shim:$PATH" "$RUNNER_TEMP/clickable/bin/clickable" build --arch all --non-interactive --output "$PWD/out"
           ls -l out
       - uses: actions/upload-artifact@v4
         with:
