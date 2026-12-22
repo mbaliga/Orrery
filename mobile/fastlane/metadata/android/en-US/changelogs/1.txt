@@ -1,0 +1,5 @@
+The first release.
+• Start empty, or look round a sample first
+• Tasks, notes, dates and projects on a board, a day, a year and a long view
+• Keep your workspace in a git repository you own (GitHub, Gitea, Forgejo)
+• Export everything as plain files

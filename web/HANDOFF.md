@@ -25,17 +25,16 @@ microphone; say "owner-verified" for anything that is. 7. Notes and the message 
 ## Orientation (module → job)
 `usage.js` ledger (pure core `analyse/report`, runs in node) · `providers.js` models + vault (pure `build/read/derive/enc/dec`) ·
 `recall.js` index: BM25, `T.search`, `T.similarNotes`, `T.foldNote`, wikilink refs, `T.indexDocs` · `desk.js` pinned notes, `H`, ties, stacks ·
-`map.js` the Map (facet→mark table, lenses) over `ASOC.Graph` (kit; host draws nodes) · `bridge.js` Obsidian parse/zip, Baseline import,
+`wsfiles.js host.js sync.js` the workspace as files, the git hosts, the merge (pure, run in node) · `wsload.js wspage.js wsui.js` the same in the page ·
+`shell.js` the app around the page (`T.shell`, `T.back`, `T.saveFile`; contract in `native/README.md`) · `map.js` the Map (facet→mark table, lenses) over `ASOC.Graph` (kit; host draws nodes) · `bridge.js` Obsidian parse/zip, Baseline import,
 `handoff/1`, voice out · `ask.js` Ask panel (results rows, `askLLM`, chips) · `settings.js` tabs → rows (`kind`: toggle range text secret file action
 info; add a row, not a tab, unless told) · `compile.js` note→entity links · `board.js` kanban + notes · `look.js` sky/light/weather · `widgets.js` day measures.
-Scripts: `scan/usage-collect.js` (content-free transcript digest), `scan/usage-hook.sh` (Claude Code Stop hook), `scan/sample.js`.
+Scripts: `scan/usage-collect.js` (content-free transcript digest), `scan/usage-hook.sh` (Claude Code Stop hook).
 
-## Gate (run before every commit; all must print 0)
+## Gate (run before every commit)
 ```
 export NODE_PATH=$(npm root -g)          # needs playwright (npm i -g playwright; npx playwright install chromium)
-python3 build.py
-for t in usagetest providertest bridgetest; do node scan/$t.js | grep -c FAIL; done
-for t in btest rtest deskt mtest xtest stest; do node tests/$t.js 2>&1 | grep -c "FAIL\|Error"; done
+tests/run.sh                             # or `tests/run.sh node` without a browser; .github/workflows/web.yml runs the same
 ```
 Tests write screenshots to `web/shots/` (gitignored); open one only when a test fails. Add a test for what you add; keep them fast.
 
@@ -76,9 +75,8 @@ Read-only vault keeps 800 excerpts in localStorage; move it to IndexedDB (no cap
 Tasks-plugin lines (`- [ ] … 📅 date`) offered as tasks (opt-in, never silently), `.canvas` cards optional as desk notes. Never write into the vault without a per-write confirm. Files: `bridge.js`.
 Accept: parser tests for tasks/canvas; vault of 3000 synthetic notes imports without a quota error.
 
-### T7 — Workspace persistence (git as the store) · **Opus/Fable for the design, then Sonnet** · design first, no code until the owner rules
-Notes, desk places, usage digests, check-ins to `local/…` in the user's repo (envelope per the personal-data-repo spec; `notes/<id>.md` with front matter; merge driver per field). Deliverable of the
-design session: a one-page contract and a migration, not code. Out of scope for a Sonnet session until written.
+### T7 — Workspace persistence (git as the store) · done 2026-12-23
+Notes, tasks, dates and projects as files in the user's repository: see `web/README.md`, and `docs/NOT_YET.md` for what is left out.
 
 ### T8 — Fonebrew side (other repo: `android-ide-studio`) · Sonnet/medium in *that* repo
 (a) write a per-request `usage/1` ledger (same shape as `scan/usage-collect.js` output: session, project, time, model, tokens by kind, no content) so Orrery's Usage covers on-device and cloud;
@@ -91,7 +89,7 @@ The art-direction reference (video/screenshots); which step counter he wears (He
 Pitch-black page; crisp canvases (`T.pxr`, never below 1.5x); the Signal panel is now **Concentration** (`concentration.js`, from commit counts, nothing simulated);
 the kanban was hidden by a `.board` class clash (renamed `.desk-layer`: **grep a class name before you add it**); platforms are data (`SEED.platforms/platformsNot`, plus Settings > Where each project runs);
 personal targets and facts moved into `SEED.targets/facts`; `scan/*.py` take `ORRERY_ME/SINCE/INTERNAL` and a `workspace.json`; a first-run sheet loads a stranger's `graph.js` (+ `seed.json`) in the browser (`userdata.js`, `workspace.js`).
-Still open for sharing: a seed builder in-page (today a stranger starts with empty tasks), and the README screenshots.
+
 
 ## Parallel or not
 Total tokens are **higher** in parallel, not lower: each agent loads its own context and re-reads the repo; nothing is shared. Parallel buys wall-clock time only, at a cost in merges.
@@ -101,3 +99,4 @@ Cheapest of all: one card at a time, fresh session each, in this order — T3, T
 
 ## Done (append: date · card · commit · what is still owner-verified)
 - 2026-10-29 · usage ledger, five models, index, desk, map, vault, Baseline, handoff, voice · see git log · live provider calls, microphone, Notification flow: unverified here.
+- 2026-12-23 · T7, a stranger's first day, the shells for iPhone, desktops and Ubuntu Touch · see git log · owner-verified: everything in `docs/DEVICE_CHECKS.md`.

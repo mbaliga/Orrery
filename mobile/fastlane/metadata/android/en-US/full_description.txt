@@ -1,0 +1,20 @@
+Orrery puts what you mean to do, what you wrote down and what is coming on one quiet black page. It starts empty, asks for no account, and works without a connection.
+
+WHAT YOU CAN DO
+• Add tasks, notes, dates and projects, and see them as a board, a day, a week, a year and a long view.
+• Say what a task waits for, and see what is held up and what it would free.
+• Plan a day in blocks and keep a record of the time you focused.
+• Search everything you wrote from one box.
+• Take it all with you: export the whole workspace as a zip of plain files, and load it back.
+
+YOUR FILES, IN YOUR REPOSITORY, IF YOU WANT
+Connect a git repository you own on GitHub, or on your own Gitea or Forgejo. Tasks, notes and dates are then kept there as Markdown files that any editor can read. You can go on working without a connection; what you changed waits and goes out later. When a line was changed in two places, Orrery shows you both and you choose. It never picks silently.
+
+PRIVATE BY DESIGN
+• No account, no ads, no analytics.
+• Nothing leaves the phone until you turn it on yourself: your repository, the weather at a place you type, or an AI model you attach with your own key.
+• Before a question goes to a model, you can read exactly what would be sent.
+• The access token for your repository sits in the phone's keystore. It is never part of an export.
+• Check-ins and body notes stay on the phone and never go to the repository.
+
+Orrery is free and open source (Apache 2.0): github.com/mbaliga/Orrery

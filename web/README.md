@@ -2,31 +2,37 @@
 
 ## Build
 ```
-python3 build.py            # → dist/personal-tracker.html, dist/test.html
+(cd fonts && npm install)   # Archivo and JetBrains Mono, once
+python3 build.py            # → dist/index.html, dist/personal-tracker.html, dist/test.html
 ```
 No bundler. `build.py` concatenates the shared kit (`cells.js sfx.js rose.js brands.js graph.js gantt.js`, read from a
 sibling `Shared-Libraries-asoc/web/orrery-kit` checkout or from `src/vendor/orrery-kit`) and then `src/*.js` in the
-order the file lists, into one page with `src/body.html` and `src/style.css`. Fonts come from Google Fonts in the page
-and from `fonts/node_modules/@fontsource-variable/*` in `dist/test.html` (`cd fonts && npm install`).
+order the file lists, into one page with `src/body.html` and `src/style.css`. The fonts are carried inside the page; it asks
+nobody for them. Without `fonts/node_modules` it uses the system's typefaces, or stops if `ORRERY_FONTS=required`.
+`dist/index.html` is the page the apps carry and the one to host; `personal-tracker.html` is the same page under its old name.
 
-## The data split — the app is open, the workspace is yours
+## The workspace
+Tasks, notes, dates and projects are Markdown files with front matter, one to a file, whether they stay on the device or also live in a
+git repository. `src/wsfiles.js` reads and writes them, `src/host.js` speaks to GitHub, Gitea and Forgejo, `src/sync.js` brings two sides
+together field by field; all three are pure and run in node. `src/wsload.js` puts a workspace in the place of the seed before anything
+draws, `src/wspage.js` holds the state and the token, `src/wsui.js` is the forms. Rules that must not be loosened: a stale write is
+refused and tried again, a true disagreement is kept and shown until someone chooses, a file that looks like it holds a secret is not
+sent, and check-ins, body notes and day measures never go to the repository.
+
+## The data split: the app is open, your scan is yours
 Two files are *data*, not code, and are not in this repository:
 
 | file | what | where it comes from |
 |---|---|---|
 | `src/graph.js` | the scan: projects, commits by day and hour, languages, libraries, shared modules, agents, PRs | `scan/scan.py` (git alone, no token) → `scan/build_data.py` |
-| `src/seed.js` | the curated content: tasks, dated things, notes, ambitions, aliases, completion | written by hand, or by the page's own Export |
+| `src/seed.js` | curated content: tasks, dated things, notes, aliases, completion | written by hand, or by the page's own Export |
 
-The build reads them from `$ORRERY_DATA` if set, else from `src/`, else falls back to `src/graph.sample.js` and
-`src/seed.sample.js` — derived from a real workspace by `node scan/sample.js` with every project, group, module, task,
-note and page renamed, so the page builds and runs for anyone. Keep your own two files in a private repo and point
-`ORRERY_DATA` at it.
-
-Still in code and due to move into data: the per-project store-readiness entries in `src/targets.js` and the dated
-notes in the wiring sheet of `src/body.html`.
+The build reads them from `$ORRERY_DATA` if set, else from `src/`, else uses `src/graph.sample.js` and `src/seed.sample.js`, a small
+invented studio made in code and dated relative to today. `ORRERY_PUBLIC=1` uses the sample whatever else is there; every app is
+built that way.
 
 ## Make it yours (no rebuild)
-Open `dist/personal-tracker.html`. On a sample build a welcome sheet appears; it is also under Settings > Data > Show the welcome sheet.
+For people who write code. Open the page, then Settings > Workspace > Add a scan of your repositories.
 ```
 # 1. scan your repos with git alone (no token). The window and who "you" are come from you:
 export ORRERY_ME="Your Name,you@example.com"      # your commits count as yours
@@ -38,17 +44,17 @@ python3 scan/build_data.py scan.json prs.json graph.js [workspace.json]   # see 
 # 2. optional: your own tasks, dates and notes, as JSON (seed.js is code; the page only ever reads JSON)
 node scan/tojson.js seed.js > seed.json
 ```
-Then load `graph.js` (and `seed.json`) in the welcome sheet, or Settings > Data > Load my workspace, and name your GitHub account so links
+Then load `graph.js` (and `seed.json`) in that sheet, and name your GitHub account so links
 point at it. They stay in this browser (localStorage) and nothing is sent anywhere. Settings > Data > Where each project runs lets you
-tick platforms a scan cannot see; your choice wins over the scan. Settings > Data > Back to the built-in data undoes all of it.
+tick platforms a scan cannot see; your choice wins over the scan. Settings > Data > Take the scan out undoes it.
 Putting your platforms, targets and facts in your own seed (`platforms`, `platformsNot`, `targets`, `facts`) keeps them across rebuilds.
 
-## Tests (Playwright, headless Chromium)
+## Tests
 ```
-node tests/steps.js <size> '<json steps>' [hash]   # sizes: g9 g9low ipad ipadp pane phone laptop desk
-node tests/gtest.js    # the Year's graph: brush, drag+pin, wheel, focus, context menu
-node tests/glost.js    # the view cannot lose the graph; the minimap shows itself when part of it is out of view
-node tests/dtest.js    # the phone's Dial: turn the lens ring, tap a level, every level renders
+tests/run.sh node     # the pure parts, no browser
+tests/run.sh          # all of it; needs playwright on NODE_PATH and chromium
 ```
-Shots land in `shots/`. The scripts expect `dist/test.html` and the Playwright module path used in the sandbox;
-adjust the `require` at the top for your machine.
+`tests/owntest.js` is a stranger's first day (empty start, add, find again, export, load back), `tests/repotest.js` two devices and a
+repository against a made-up host (`tests/fakehost.js`), offline and in conflict. `.github/workflows/web.yml` runs the same gate.
+Shots land in `shots/`. To drive the page by hand: `node tests/steps.js <size> '<json steps>' [hash]`, with sizes
+`g9 g9low ipad ipadp pane phone laptop desk`.
