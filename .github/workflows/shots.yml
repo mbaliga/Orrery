@@ -1,23 +1,9 @@
-name: Mobile (Android) build check
-
-# Proves the Android app on every change to it or to the page: lint, a debug APK and an unsigned release bundle, then the app
-# itself started on an emulator (mobile/android/app/src/androidTest). No secrets. The signed build is mobile-android-release.yml.
-
+name: Emu
 on:
   push:
-    branches: [main]
-    paths: ['mobile/**', '!mobile/ios/**', 'web/**', '.github/workflows/mobile-android.yml']
-  pull_request:
-    paths: ['mobile/**', '!mobile/ios/**', 'web/**', '.github/workflows/mobile-android.yml']
-  workflow_dispatch:
-
+    branches: [claude/rc-emu]
 permissions:
   contents: read
-
-concurrency:
-  group: android-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -103,14 +89,32 @@ jobs:
           adb shell settings put global window_animation_scale 0; adb shell settings put global transition_animation_scale 0; adb shell settings put global animator_duration_scale 0
           for i in 1 2 3; do adb install -r -t apks/debug/app-debug.apk && break; sleep 10; done
           adb install -r -t apks/androidTest/debug/app-debug-androidTest.apk
-          # first as a person would: the first screen, then the same at twice the text size
-          adb shell am start -W -n com.asoc.orrery/.MainActivity; sleep 15; adb exec-out screencap -p > start.png
-          adb shell settings put system font_scale 2.0; sleep 2; adb shell am force-stop com.asoc.orrery; adb shell am start -W -n com.asoc.orrery/.MainActivity; sleep 10; adb exec-out screencap -p > start-large.png; adb shell settings put system font_scale 1.0
-          adb shell pm clear com.asoc.orrery
-          adb shell am instrument -w -r com.asoc.orrery.test/androidx.test.runner.AndroidJUnitRunner | tee test.log
-          adb shell am start -W -n com.asoc.orrery/.MainActivity; sleep 8; adb exec-out screencap -p > after.png; adb logcat -d -t 2000 > logcat.txt || true
-          grep -q "^OK (" test.log
-          ! grep -E "^(FAILURES|INSTRUMENTATION_FAILED)" test.log
+          cat > tap.py <<'PY'
+          import subprocess,sys,re,time
+          def sh(*a): return subprocess.run(['adb']+list(a),capture_output=True).stdout
+          for i in range(12):
+              sh('shell','uiautomator','dump','/sdcard/u.xml'); x=sh('exec-out','cat','/sdcard/u.xml').decode('utf8','replace')
+              m=re.search(r'(?:text|content-desc)="[^"]*'+re.escape(sys.argv[1])+r'[^"]*"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',x)
+              if m:
+                  a,b,c,d=map(int,m.groups()); sh('shell','input','tap',str((a+c)//2),str((b+d)//2)); print('tapped',sys.argv[1]); break
+              time.sleep(2)
+          else: print('NOT FOUND',sys.argv[1])
+          PY
+          sudo apt-get install -y imagemagick >/dev/null 2>&1
+          adb shell cmd overlay enable com.android.internal.systemui.navbar.gestural || true
+          adb shell cmd overlay enable com.android.internal.display.cutout.emulation.tall || true
+          snap(){ adb exec-out screencap -p > $1.png; }
+          adb shell am start -W -n com.asoc.orrery/.MainActivity; sleep 15; snap a1
+          python3 tap.py "Start empty"; sleep 5; snap a2
+          python3 tap.py "+ Task"; sleep 4; snap a3; adb shell input text "Water%sthe%sfigs"; sleep 1; snap a4
+          adb shell input keyevent 4; sleep 2; python3 tap.py "Keep"; sleep 3; snap a5
+          adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 4; snap a6
+          adb shell settings put system user_rotation 0; sleep 3
+          snap a6b; python3 tap.py "Settings"; sleep 3; python3 tap.py "Export everything"; sleep 5; snap a7
+          adb shell input keyevent 4; sleep 2; snap a8; sleep 4; snap a8b; adb shell uiautomator dump /sdcard/u.xml; adb exec-out cat /sdcard/u.xml | grep -oE 'text="[^"]+"' | head -40; adb shell input tap 500 1200; sleep 3; snap a8c
+          for i in 1 2 3 4; do adb shell input keyevent 4; sleep 1; done; sleep 2; snap a9
+          montage a[1-5].png a6b.png a7.png a8.png a8b.png a8c.png a9.png -tile 11x -geometry 432x960+4+4 -background '#333' -quality 72 out-emu.jpg; convert a6.png -resize 1200x -quality 75 out-land.jpg
+          for n in emu land; do echo "@@BEGIN $n"; base64 -w 4000 out-$n.jpg; echo "@@END $n"; done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
