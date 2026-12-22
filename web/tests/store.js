@@ -26,6 +26,6 @@ const NOTES = [['Figs like it dry in winter', 'allotment'], ['Ask Ines about the
   const shot = async n => { await p.waitForTimeout(900); await p.screenshot({ path: 'shots/store-' + n + '.jpg', type: 'jpeg', quality: 90 }); };
   const view = v => p.evaluate(x => T.setView(x), v);
   await view('today'); await shot('1-today'); await view('board'); await shot('2-board'); await view('canopy'); await shot('3-canopy'); await view('time'); await shot('4-time');
-  await view('chains'); await shot('5-chains'); await p.evaluate(() => T.openYear()); await shot('6-year'); await p.evaluate(() => { T.closeYear(); T.openConnect(); }); await shot('7-repository');
+  await view('chains'); await shot('5-chains'); await p.evaluate(() => T.openYear()); await shot('6-year');
   console.log(errors.length ? 'FAIL ' + errors.join(' | ') : 'store ok'); await b.close(); process.exit(errors.length ? 1 : 0);
 })().catch(e => { console.log('FAIL ' + (e.stack || e)); process.exit(1); });

@@ -28,7 +28,7 @@
 
   // ---------------------------------------------------------------- the record, by day
   var daily = {}, maxDay = 1;
-  G.days.forEach(function (r) { var you = r[1], ag = r[2] + r[3] + r[4]; daily[r[0]] = { you: you, ag: ag }; maxDay = Math.max(maxDay, you + ag); });
+  if (!T.noScan) G.days.forEach(function (r) { var you = r[1], ag = r[2] + r[3] + r[4]; daily[r[0]] = { you: you, ag: ag }; maxDay = Math.max(maxDay, you + ag); });
   var recFrom = G.days[0][0], recTo = G.days[G.days.length - 1][0];
   // what is dated, by day: the schedule ahead, and what already shipped
   var RANK = { hard: 4, plan: 3, send: 2, done: 1 };
@@ -304,7 +304,7 @@
           if (rt < 2.2) { c.fillStyle = rgba(rec.ag ? CYAN : RAD, 0.8 * dim); c.beginPath(); c.arc(x, y, rt, 0, TAU); c.fill(); }
           else if (!rec.ag) T.cell(c, x, y, rt, 'd' + k, { fill: rgba(RAD, 0.95 * dim), wob: 0.13 });
           else T.cell(c, x, y, rt, 'd' + k, { fill: rgba(CYAN, 0.72 * dim), wob: 0.13, nucleus: ry ? { r: Math.min(ry, rt * 0.82) / rt, fill: rgba(RAD, 0.95 * dim) } : null });
-        } else if (rec) {
+        } else if (rec || (T.noScan && !future)) {
           c.fillStyle = rgba(INK, 0.26 * dim); c.beginPath(); c.arc(x, y, 1, 0, TAU); c.fill();
         } else if (!future) {
           c.strokeStyle = rgba(INK, (on && lit ? 0.5 : 0.2) * (on ? 1 : 0.6)); c.lineWidth = 1; c.beginPath(); c.arc(x, y, Math.max(1.4, maxR * 0.16), 0, TAU); c.stroke();
@@ -544,15 +544,15 @@
     if (!h) {
       k = 'The year';
       t = '';
-      s = 'Point at a project in the middle to see the weeks it moved, or at a day to see that week’s projects.';
+      s = T.noScan ? 'Every day of the year around the circle, today at the top. Tap a day to see what is on it.' : 'Point at a project in the middle to see the weeks it moved, or at a day to see that week’s projects.';
     } else if (h.kind === 'day') {
       var d = fromKey(h.k), rec = daily[h.k], its = dated[h.k] || [], todayK = dkey(new Date());
       k = T.DAY[d.getDay()] + (h.k === todayK ? ', today' : '');
       t = d.getDate() + ' ' + T.MONL[d.getMonth()] + ' ' + d.getFullYear();
       var bits = [];
       if (rec) bits.push(rec.you + rec.ag ? T.plural(rec.you + rec.ag, 'commit') + ': ' + rec.you + ' yours, ' + rec.ag + ' by agents' : 'no commits');
-      else if (h.k < recFrom) bits.push('before the daily record, which starts ' + T.dm(fromKey(recFrom)));
-      else if (h.k <= todayK) bits.push('not in the scan yet, which ends ' + T.dm(fromKey(recTo)));
+      else if (h.k < recFrom && !T.noScan) bits.push('before the daily record, which starts ' + T.dm(fromKey(recFrom)));
+      else if (h.k <= todayK && !T.noScan) bits.push('not in the scan yet, which ends ' + T.dm(fromKey(recTo)));
       if (pulse[h.k]) bits.push('a post goes out');
       its.forEach(function (it) {
         var gk = it.kind !== 'done' ? gatesOpen(it.s) : 0;
@@ -561,7 +561,7 @@
       });
       var lit = Y.lit, ps = lit ? Array.from(lit.nodes).filter(function (id) { return id.indexOf('p:') === 0; }).map(function (id) { return E.get(id).name; }) : [];
       if (ps.length) bits.push('That week: ' + T.list(ps, 6));
-      s = bits.join('\n');
+      s = bits.join('\n') || (T.noScan ? 'Nothing is dated here.' : '');
     } else if (h.id.indexOf('q:') === 0) {
       var qn = Y.byId[h.id], q = qn && qn.q;
       if (!q) return;
@@ -577,7 +577,7 @@
       if (e.band === 'p') {
         var ws = weeksOf(e.p.id), best = null, bn = 0;
         ws.forEach(function (w) { var n = weekTotal(e.p.id, w); if (n > bn) { bn = n; best = w; } });
-        s = e.p.src === 'scan' ? T.int(e.p.commits) + ' commits since ' + T.since + ', in ' + T.plural(ws.length, 'week') + (best ? '. Busiest: the week of ' + T.dm(fromKey(best)) + ', ' + bn + '.' : '.') : 'From notes, not scanned yet.';
+        s = e.p.src === 'scan' ? T.int(e.p.commits) + ' commits since ' + T.since + ', in ' + T.plural(ws.length, 'week') + (best ? '. Busiest: the week of ' + T.dm(fromKey(best)) + ', ' + bn + '.' : '.') : T.noScan ? T.plural(T.tasks.filter(function (x) { return x.p === e.p.id && x.status !== 'done'; }).length, 'open task') + '.' : 'From notes, not scanned yet.';
         var up = Object.keys(dated).filter(function (dk) { return dk >= dkey(new Date()) && dated[dk].some(function (it) { return it.ps.indexOf(e.p.id) >= 0 && it.kind !== 'done'; }); }).sort();
         if (up.length) s += '\nNext dated: ' + dated[up[0]].filter(function (it) { return it.ps.indexOf(e.p.id) >= 0; })[0].title + ', ' + T.dm(fromKey(up[0])) + '.';
       } else s = dsc.sub + '. Their weeks are lit around the year.';
@@ -628,7 +628,7 @@
      ['<rect x="-7" y="-3" width="14" height="6" rx="1.5" fill="rgba(236,232,228,.78)"/>', 'a slot of your work on the runway'],
      ['<rect x="-7" y="-3" width="14" height="6" rx="1.5" fill="rgba(53,224,255,.6)"/>', 'briefing or reviewing an agent'],
      ['<rect x="-7" y="-3" width="14" height="6" rx="1.5" fill="rgba(165,147,255,.15)" stroke="rgb(165,147,255)" stroke-dasharray="2 2"/>', 'past the date at this capacity']
-    ].forEach(function (k) { var s = svg(k[0]); s.appendChild(document.createTextNode(k[1])); keyEl.appendChild(s); });
+    ].slice(T.noScan ? 2 : 0).forEach(function (k) { var s = svg(k[0]); s.appendChild(document.createTextNode(k[1])); keyEl.appendChild(s); });
   }
 
   // ---------------------------------------------------------------- pointing

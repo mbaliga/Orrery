@@ -1337,3 +1337,4 @@ input[type=date].ws-text,input[type=datetime-local].ws-text{color-scheme:dark;mi
 #app[data-mode="stack"] .ck-l{min-width:calc(4.6rem * var(--tx))}
 #app[data-mode="stack"] .ck-b{width:2rem;height:2rem;padding:.52rem}
 #app[data-mode="stack"] .ck-b.was::after{bottom:0}
+.pd-done{display:inline-flex;align-items:center;justify-content:center;padding:0;text-align:center;line-height:1}
