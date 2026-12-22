@@ -1,0 +1,50 @@
+name: Ubuntu Touch
+
+# Starts the QML with Qt 5.15's web engine and runs a first minute with it (native/check.js), then builds the click and has it
+# reviewed the way the OpenStore does. The web engine is a desktop one of the same version: not Lomiri, and not a device.
+
+on:
+  push:
+    paths: ['ubuntu-touch/**', 'native/check.js', 'web/src/shell.js', 'web/src/style.css', '.github/workflows/ubuntu-touch.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ubuntu-touch-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  click:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build the page and put it beside the QML
+        run: |
+          (cd web/fonts && npm install --no-audit --no-fund --no-package-lock)
+          ubuntu-touch/stage.sh
+      - name: Qt 5.15 and its web engine
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends xvfb qmlscene qtdeclarative5-dev-tools \
+            qml-module-qtquick2 qml-module-qtquick-window2 qml-module-qtquick-localstorage qml-module-qtwebengine libqt5sql5-sqlite
+      - name: The QML reads as QML
+        run: qmllint ubuntu-touch/qml/*.qml
+      - name: Start it
+        run: ubuntu-touch/tests/start.sh
+      - name: Build the click
+        working-directory: ubuntu-touch
+        run: |
+          python3 -m venv "$RUNNER_TEMP/clickable" && "$RUNNER_TEMP/clickable/bin/pip" install --quiet clickable-ut==8.10.0
+          "$RUNNER_TEMP/clickable/bin/clickable" build --arch all --non-interactive --output "$PWD/out"
+          ls -l out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: orrery-ubuntu-touch-click
+          path: ubuntu-touch/out/*.click
+          retention-days: 14

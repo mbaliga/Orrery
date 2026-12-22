@@ -8,7 +8,7 @@ Every shell answers the same calls, so nothing in the page knows which one it is
 | Android | `mobile/android` (Capacitor, one plugin of our own) | Android System WebView | AES key in the Android keystore |
 | iPhone, iPad | `mobile/ios` (Capacitor, the same plugin in Swift) | WKWebView | keychain, this device only |
 | Linux, Windows, Mac | `desktop/` (Rust: tao and wry) | WebKitGTK, WebView2, WKWebView | Secret Service, Credential Manager, keychain |
-| Ubuntu Touch | `ubuntu-touch/` (QML) | Morph (QtWebEngine) | the app's confined data |
+| Ubuntu Touch | `ubuntu-touch/` (QML) | QtWebEngine 5.15 | the app's own confined folder (the system has no keyring for such apps) |
 
 ## The calls
 

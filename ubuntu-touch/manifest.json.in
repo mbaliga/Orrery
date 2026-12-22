@@ -1,0 +1,15 @@
+{
+    "name": "orrery.asoc",
+    "title": "Orrery",
+    "description": "Your tasks, notes and dates on one page, in files you own",
+    "version": "@APP_VERSION@",
+    "architecture": "all",
+    "framework": "@CLICK_FRAMEWORK@",
+    "maintainer": "A System of Cells <noreply@github.com>",
+    "hooks": {
+        "orrery": {
+            "apparmor": "orrery.apparmor",
+            "desktop": "orrery.desktop"
+        }
+    }
+}
