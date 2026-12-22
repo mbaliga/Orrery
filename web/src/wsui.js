@@ -256,7 +256,7 @@
   // ---------------------------------------------------------------- the word at the top
   function chip() {
     var b = T.$('#syncBtn'); if (!b) return; var s = WS.status(), show = sampleOn() || (WS.on() && (WS.remote() || s.tone === 'ask'));
-    b.hidden = !show; if (!show) return; b.setAttribute('data-tone', s.tone); b.textContent = s.short; b.title = s.long; b.setAttribute('aria-label', s.short + '. ' + s.long);
+    b.hidden = !show; T.$('#top').setAttribute('data-chip', show ? '1' : '0'); if (!show) return; b.setAttribute('data-tone', s.tone); b.textContent = s.short; b.title = s.long; b.setAttribute('aria-label', s.short + '. ' + s.long);
   }
   function chipTap() {
     if (sampleOn()) { needOwn(''); return; }

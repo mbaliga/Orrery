@@ -916,7 +916,7 @@ html.yearing body{overflow:hidden}
 /* ================= rhythm: check-ins ================= */
 .ck{display:flex;flex-direction:column;gap:.3rem;margin:.5rem 0 .2rem}
 .ck-r{display:flex;align-items:center;gap:.42rem}
-.ck-l{font-size:var(--fs-label);letter-spacing:.24em;text-transform:uppercase;color:var(--ink-3);width:4.2rem}
+.ck-l{font-size:var(--fs-label);letter-spacing:.24em;text-transform:uppercase;color:var(--ink-3);min-width:4.2rem}
 .ck-b{width:.95rem;height:.95rem;border:0;background:none;padding:0;cursor:pointer;position:relative;transition:transform var(--fast) var(--ease)}
 .ck-b svg{display:block;width:100%;height:100%;overflow:visible}
 .ck-b:hover{transform:scale(1.3)}
@@ -1267,7 +1267,7 @@ html.bodying body{overflow:hidden}
 .ws-h a,.ws-facts a{color:var(--ink);text-decoration:underline;text-underline-offset:.2em}
 .ws-form{gap:1.35rem}
 .ws-l{gap:.5rem}
-.ws-text{font-size:16px;line-height:1.4;width:100%;min-width:0;border-radius:0}
+.ws-text{font-size:max(16px,calc(16px * var(--tx)));line-height:1.4;width:100%;min-width:0;border-radius:0}
 textarea.ws-text{resize:none;overflow:hidden;font-family:inherit}
 .ws-sel{appearance:none;-webkit-appearance:none;padding-right:1.4rem;text-overflow:ellipsis;background:linear-gradient(45deg,transparent 50%,var(--ink-3) 50%) calc(100% - 9px) 55%/5px 5px no-repeat,linear-gradient(135deg,var(--ink-3) 50%,transparent 50%) calc(100% - 4px) 55%/5px 5px no-repeat}
 .ws-sel option{background:var(--raised);color:var(--ink-solid)}
@@ -1330,3 +1330,10 @@ input[type=date].ws-text,input[type=datetime-local].ws-text{color-scheme:dark;mi
 #app[data-mode="stack"] .dock button{font-size:min(calc(.625rem * var(--tx)),2.7vw)}
 #app[data-mode="stack"] .hud-top .hud-l{font-size:min(var(--fs-label),3.1vw)}
 #app[data-mode="stack"] .hud-top .lens-v{font-size:min(var(--fs-md),6vw)}
+#app[data-mode="stack"] .dock{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+#app[data-mode="stack"] .hud-top[data-chip="1"] #deskBtn{display:none}
+#app:not([data-mode="pano"]) .mod-t{white-space:normal}
+#app[data-mode="stack"] .ck-r{gap:0}
+#app[data-mode="stack"] .ck-l{min-width:calc(4.6rem * var(--tx))}
+#app[data-mode="stack"] .ck-b{width:2rem;height:2rem;padding:.52rem}
+#app[data-mode="stack"] .ck-b.was::after{bottom:0}
