@@ -236,6 +236,7 @@
   T.renderUsage = function () {
     var host = T.$('#usage'); if (!host) return; T.clear(host);
     var R = report(ALL(), { mults: mults() }), note = T.$('#usageNote');
+    T.$('#m-usage').classList.toggle('none', !R.sessions && T.noScan);
     if (!R.sessions) { note.textContent = 'Nothing counted yet. Settings → Data → Import usage takes Claude Code transcripts (the .jsonl files in ~/.claude/projects, several at once) or Claude.ai’s conversations.json. They are read here and only totals are kept.'; return; }
     note.textContent = 'Weighted units (thousands of tokens at relative price), ' + R.from + ' to ' + R.to + ', ' + T.plural(R.sessions, 'session') + (R.est ? '; ' + pct(R.est, R.units) + ' of it estimated from length' : '') + '. Not a reading of your quota.';
     var head = el('div', { class: 'wg' }); head.appendChild(el('span', { class: 'wg-k' }, 'Used')); head.appendChild(el('b', { class: 'wg-v' }, u(R.units))); head.appendChild(el('span', { class: 'wg-s' }, T.int(R.turns) + ' requests')); host.appendChild(head);

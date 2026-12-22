@@ -646,7 +646,7 @@
     return { cx: cx, cy: cy, R: R };
   }
   function drawClockOn(g) {
-    if (!T.drawClock || S.mode === 'stack') return;
+    if (!T.drawClock || T.noScan || S.mode === 'stack') return;
     var pl = clockPlace(); if (!pl) return;
     var focus = (C.hover && C.hover.kind === 'node' && C.hover.hour == null) ? C.hover.id : (S.hover || S.lens);
     T.drawClock(g, pl.cx, pl.cy, pl.R, { rem: C.rem, focus: focus, hour: C.hourHover, segs: true });

@@ -120,7 +120,8 @@
   G.clusters.forEach(function (c) { clusterName[c[0]] = c[1]; E.set('c:' + c[0], { id: 'c:' + c[0], band: 'c', name: c[1], key: c[0] }); });
   T.clusterName = clusterName;
   G.projects.forEach(function (p) { P.set(p.id, p); E.set('p:' + p.id, { id: 'p:' + p.id, band: 'p', name: p.name, p: p }); });
-  G.lanes.forEach(function (l) { E.set('n:' + l[0], { id: 'n:' + l[0], band: 'n', name: l[1], key: l[0] }); });
+  // nothing scanned: the kinds of work are the ones your own tasks have
+  (G.none ? (SEED.tracks || []).filter(function (l) { return (SEED.tasks || []).some(function (t) { return t.lane === l[0] && t.p; }); }) : G.lanes).forEach(function (l) { E.set('n:' + l[0], { id: 'n:' + l[0], band: 'n', name: l[1], key: l[0] }); });
   G.agents.forEach(function (a) { E.set('a:' + a.id, { id: 'a:' + a.id, band: 'a', name: a.name, kind: a.kind, key: a.id, commits: a.commits }); });
   G.langs.forEach(function (l) { E.set('l:' + l, { id: 'l:' + l, band: 'l', name: l }); });
   G.tech.forEach(function (t) { E.set('t:' + t, { id: 't:' + t, band: 't', name: t }); });
@@ -181,6 +182,8 @@
     p.platforms.forEach(function (f) { if (E.has('f:' + f)) links.push({ a: a, b: 'f:' + f, band: 'f', w: 1 }); });
     Object.keys(p.agents).forEach(function (g) { if (E.has('a:' + g)) links.push({ a: a, b: 'a:' + g, band: 'a', w: p.agents[g] }); });
     var ls = G.lane_share[p.id] || {};
+    // nothing scanned: the kinds of work are read from the tasks you wrote, not from commits
+    if (T.noScan) { ls = {}; (SEED.tasks || []).forEach(function (t) { if (t.p === p.id && E.has('n:' + t.lane)) ls[t.lane] = (ls[t.lane] || 0) + 1; }); }
     Object.keys(ls).forEach(function (n) { links.push({ a: a, b: 'n:' + n, band: 'n', w: ls[n] }); });
   });
   var adj = T.adj = new Map();

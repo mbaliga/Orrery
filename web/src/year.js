@@ -604,6 +604,13 @@
       runEl.appendChild(runHead); runEl.appendChild(runHost);
       var chips = el('span', { class: 'yf-run-g' }); runHead.appendChild(chips); T.renderGanttGroups(chips);
     } else T.renderGanttGroups(T.$('.yf-run-g', runHead));
+    // a phone has no width for bars beside their names: there the names are what counts
+    var narrow = lay === 'under' && Y.W < 700; T.$('.yf-run-g', runHead).hidden = narrow; runHead.firstChild.textContent = narrow ? 'Ahead' : 'Runways';
+    if (narrow) {
+      T.clear(runHost); var ahead = T.plan().runways.slice(0, 12), ul = el('ul', { class: 'rows' }); runHost.appendChild(ahead.length ? ul : el('p', { class: 'yf-s' }, 'Nothing dated ahead.'));
+      ahead.forEach(function (r) { ul.appendChild(el('li', null, el('button', { class: 'row', type: 'button', on: { click: function (ev) { T.openTask(r.id, ev.currentTarget); } } }, el('span', { class: 'row-t' }, r.s.title, el('span', { class: 'row-s' }, r.fits ? (r.slots ? T.plural(r.slots, 'slot') + ' to do before it' : 'nothing open before it') : 'more to do than there is time for')), el('span', { class: 'row-r' }, T.dm(r.at))))); });
+      return;
+    }
     var h = lay === 'side' ? Math.max(200, runEl.clientHeight - runHead.offsetHeight - keyEl.offsetHeight - Y.rem * 2.2) : null;
     T.renderRunways(runHost, { compact: compact, rows: lay === 'side' ? 60 : lay === 'foot' ? 9 : 12, height: h,
       onDay: function (k) { Y.hover = k ? { kind: 'day', k: k } : null; setLit(); kick(); } });

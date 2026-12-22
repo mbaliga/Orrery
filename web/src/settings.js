@@ -291,7 +291,7 @@
     T.clear(listEl);
     listEl.appendChild(hiEl);
     X.rows.forEach(function (r, i) {
-      var row = el('div', { class: 'x-row' + (r.kind === 'info' ? ' info' : ''), role: 'option', 'data-i': i, style: { 'animation-delay': (i * 28) + 'ms' },
+      var row = el('div', { class: 'x-row' + (r.kind === 'info' ? ' fact' : ''), role: 'option', 'data-i': i, style: { 'animation-delay': (i * 28) + 'ms' },
         on: {
           pointerenter: function (ev) { if (ev.pointerType === 'mouse') { X.focus = i; mark(); } },
           click: function (ev) { X.focus = i; mark(); if (ev.target.closest('input,button.x-sw-c,label.x-sw-own')) return; act(1, true); }

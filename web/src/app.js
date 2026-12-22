@@ -16,7 +16,9 @@
   // the whole interface scales with one number, the type with another; both yours, both quick (keys and Settings)
   var UI = T.ui = { scale: T.store.get('uiScale', 1), text: T.store.get('textScale', 1) };
   T.setUiScale = function (v) { UI.scale = Math.max(0.6, Math.min(1.8, Math.round(v * 20) / 20)); T.store.set('uiScale', UI.scale); setMode(); measureTop(); renderSized(); T.emit('scale'); if (T.sfx) T.sfx('tick'); };
-  T.setTextScale = function (v) { UI.text = Math.max(0.75, Math.min(1.5, Math.round(v * 20) / 20)); T.store.set('textScale', UI.text); document.documentElement.style.setProperty('--tx', String(UI.text)); measureTop(); renderSized(); T.emit('scale'); if (T.sfx) T.sfx('tick'); };
+  T.setTextScale = function (v) { UI.text = Math.max(0.75, Math.min(2, Math.round(v * 20) / 20)); T.store.set('textScale', UI.text); document.documentElement.style.setProperty('--tx', String(UI.text)); measureTop(); renderSized(); T.emit('scale'); if (T.sfx) T.sfx('tick'); };
+  // what the system asks for, kept nowhere: change it there and the page follows, until you choose a size here
+  T.systemTextScale = function (v) { UI.text = Math.max(0.75, Math.min(2, v)); document.documentElement.style.setProperty('--tx', String(UI.text)); measureTop(); renderSized(); T.emit('scale'); };
   function setMode() {
     var w = window.innerWidth, h = window.innerHeight;
     // the panorama holds from the full G9 down to a window still wide enough for both wings beside the chord
@@ -58,6 +60,7 @@
     T.store.set('view', v);
     T.emit('view', v);
     if (!quiet) { window.scrollTo(0, 0); measureTop(); renderSized(); }
+    if (v === 'board' && T.boardTo) T.boardTo();
   }
   T.setView = setView;
 
@@ -93,7 +96,7 @@
       tabs.appendChild(el('button', { data: { v: v[0] }, 'aria-pressed': 'false', on: { click: function () { setView(v[0]); } } }, v[1]));
       dock.appendChild(el('button', { data: { v: v[0] }, on: { click: function () { setView(v[0]); } } }, v[1]));
     });
-    LAYERS.forEach(function (o) {
+    LAYERS.filter(function (o) { return !T.noScan || o[0] === 'n' || o[0] === 'f'; }).forEach(function (o) {
       ly.appendChild(el('button', { 'aria-pressed': String(!!S.layers[o[0]]), title: 'Show ' + o[1].toLowerCase() + ' on the chord', on: { click: function (ev) {
         S.layers[o[0]] = !S.layers[o[0]];
         ev.currentTarget.setAttribute('aria-pressed', String(S.layers[o[0]]));
@@ -194,6 +197,7 @@
   function init() {
     var sl = T.store.get('layers', null);
     if (sl) Object.keys(S.layers).forEach(function (k) { if (k in sl) S.layers[k] = !!sl[k]; });
+    if (T.noScan) ['a', 'h', 'l', 't', 's'].forEach(function (k) { S.layers[k] = false; });   // these are read from code
     setMode();
     buildControls();
     T.initBoard();

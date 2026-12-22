@@ -276,6 +276,11 @@
       d.card.addEventListener('click', function stop(e) { e.stopPropagation(); e.preventDefault(); d.card.removeEventListener('click', stop, true); }, true);
     }
   }
+  // one column fits a phone: open on the first that holds something
+  T.boardTo = function () {
+    var box = T.$('#cols'), first = T.$('.kcard', box); if (S.mode === 'pano' || !first) return;
+    box.scrollLeft = first.closest('.kcol').offsetLeft - box.firstElementChild.offsetLeft;
+  };
   T.initBoard = function () {
     var box = T.$('#cols');
     box.addEventListener('pointerdown', onDown);
