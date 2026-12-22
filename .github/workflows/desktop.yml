@@ -79,7 +79,7 @@ jobs:
         if: runner.os != 'Linux'
         run: |
           APP=desktop/out/Orrery.exe; [ "$RUNNER_OS" = macOS ] && APP=desktop/out/Orrery.app/Contents/MacOS/orrery
-          "$APP" --check check.txt || { cat check.txt; exit 1; }
+          "$APP" --check check.txt || { echo "it ended with $?"; cat check.txt; exit 1; }
           cat check.txt; tail -1 check.txt | tr -d '\r' | grep -qx 'check ok'
       - uses: actions/upload-artifact@v4
         with:

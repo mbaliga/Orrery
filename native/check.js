@@ -16,6 +16,7 @@
       if (n === 0) return wait('the first screen', function () { return document.querySelector('.ws-choice.first'); }).then(function () { T.ws.startEmpty(); });
       if (n === 1) return wait('an empty workspace', function () { return T.ws.on() && !T.sheetOpen(); }).then(function () {
         ok(T.shell.native && !!T.shell.platform, 'the page knows it is in an app: ' + T.shell.platform);
+        ok(Array.from(document.fonts).some(function (f) { return /Archivo/.test(f.family) && f.status === 'loaded'; }), 'its own typeface is in it');
         ok(T.tasks.length === 0 && T.notes.length === 0, 'a new workspace is empty');
         T.addTask('Water the figs'); ok(T.tasks.length === 1, 'a task is added');
         ['today', 'board', 'time', 'canopy', 'dial', 'chains', 'releases', 'resume'].forEach(function (v) { T.setView(v); }); T.openSettings('workspace'); ok(T.settingsOpen() && T.back() && !T.settingsOpen(), 'back closes what is open');
