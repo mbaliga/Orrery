@@ -4,14 +4,14 @@ name: Mobile (Android) release (signed AAB)
 # It never uploads to Play; it produces files you download and upload yourself.
 # Bump versionCode in mobile/android/app/build.gradle before each upload (Play rejects a repeated versionCode).
 #
-# The page is built from web/src/{graph,seed}.js if present, else the SAMPLE data (see web/README.md): a CI build ships the
-# sample workspace unless you provide your own data in the repo or via ORRERY_DATA. Decide that before a public release.
+# It is a public build whatever data lies in web/src: the invented sample, never anyone's own workspace.
 #
-# Secrets (repo Settings -> Secrets and variables -> Actions):
-#   ORRERY_UPLOAD_KEYSTORE_B64       base64 of the upload keystore, ONE line
-#   ORRERY_UPLOAD_KEYSTORE_PASSWORD
-#   ORRERY_UPLOAD_KEY_ALIAS
-#   ORRERY_UPLOAD_KEY_PASSWORD
+# Secrets (repo Settings -> Secrets and variables -> Actions). Either set of names is read, so the ones the other apps use work
+# here unchanged; where both are saved, the ORRERY_ one wins:
+#   ORRERY_UPLOAD_KEYSTORE_B64       or  ANDROID_KEYSTORE_BASE64     base64 of the upload keystore, ONE line
+#   ORRERY_UPLOAD_KEYSTORE_PASSWORD  or  ANDROID_KEYSTORE_PASSWORD
+#   ORRERY_UPLOAD_KEY_ALIAS          or  ANDROID_KEY_ALIAS
+#   ORRERY_UPLOAD_KEY_PASSWORD       or  ANDROID_KEY_PASSWORD
 
 on:
   workflow_dispatch:
@@ -26,16 +26,16 @@ jobs:
     steps:
       - name: Check signing secrets first (fail fast, before any build)
         env:
-          KS_B64: ${{ secrets.ORRERY_UPLOAD_KEYSTORE_B64 }}
-          KS_PASS: ${{ secrets.ORRERY_UPLOAD_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.ORRERY_UPLOAD_KEY_ALIAS }}
-          KEY_PASS: ${{ secrets.ORRERY_UPLOAD_KEY_PASSWORD }}
+          KS_B64: ${{ secrets.ORRERY_UPLOAD_KEYSTORE_B64 || secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.ORRERY_UPLOAD_KEYSTORE_PASSWORD || secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ORRERY_UPLOAD_KEY_ALIAS || secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ORRERY_UPLOAD_KEY_PASSWORD || secrets.ANDROID_KEY_PASSWORD }}
         run: |
           missing=""
-          [ -n "$KS_B64" ]   || missing="$missing ORRERY_UPLOAD_KEYSTORE_B64"
-          [ -n "$KS_PASS" ]  || missing="$missing ORRERY_UPLOAD_KEYSTORE_PASSWORD"
-          [ -n "$KEY_ALIAS" ]|| missing="$missing ORRERY_UPLOAD_KEY_ALIAS"
-          [ -n "$KEY_PASS" ] || missing="$missing ORRERY_UPLOAD_KEY_PASSWORD"
+          [ -n "$KS_B64" ]   || missing="$missing ORRERY_UPLOAD_KEYSTORE_B64(or ANDROID_KEYSTORE_BASE64)"
+          [ -n "$KS_PASS" ]  || missing="$missing ORRERY_UPLOAD_KEYSTORE_PASSWORD(or ANDROID_KEYSTORE_PASSWORD)"
+          [ -n "$KEY_ALIAS" ]|| missing="$missing ORRERY_UPLOAD_KEY_ALIAS(or ANDROID_KEY_ALIAS)"
+          [ -n "$KEY_PASS" ] || missing="$missing ORRERY_UPLOAD_KEY_PASSWORD(or ANDROID_KEY_PASSWORD)"
           if [ -n "$missing" ]; then
             echo "::error::Missing repository secrets:$missing"
             exit 1
@@ -66,26 +66,34 @@ jobs:
           sdkmanager "platforms;android-36" "build-tools;36.0.0"
 
       - name: Stage the page and sync it into the Android project
-        working-directory: mobile
         run: |
+          (cd web/fonts && npm install --no-audit --no-fund --no-package-lock)
+          cd mobile
           npm ci --no-audit --no-fund
           node scripts/stage-web.mjs
           npx cap sync android
 
       - name: Decode keystore
         env:
-          KS_B64: ${{ secrets.ORRERY_UPLOAD_KEYSTORE_B64 }}
+          KS_B64: ${{ secrets.ORRERY_UPLOAD_KEYSTORE_B64 || secrets.ANDROID_KEYSTORE_BASE64 }}
         run: |
           echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/upload.jks"
           test -s "$RUNNER_TEMP/upload.jks" || { echo "::error::keystore decoded to an empty file"; exit 1; }
+      - name: Say which signing secret is wrong, before the build rather than after it
+        env:
+          KS_PASS: ${{ secrets.ORRERY_UPLOAD_KEYSTORE_PASSWORD || secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ORRERY_UPLOAD_KEY_ALIAS || secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          keytool -list -keystore "$RUNNER_TEMP/upload.jks" -storepass:env KS_PASS >/dev/null 2>&1 || { echo "::error::the keystore does not open: the keystore password is wrong, or the base64 is not the keystore"; exit 1; }
+          keytool -list -keystore "$RUNNER_TEMP/upload.jks" -storepass:env KS_PASS -alias "$KEY_ALIAS" >/dev/null 2>&1 || { echo "::error::the keystore opens, but holds no key under that alias"; exit 1; }
 
       - name: Build signed AAB and APK
         working-directory: mobile/android
         env:
           ORRERY_KEYSTORE_PATH: ${{ runner.temp }}/upload.jks
-          ORRERY_KEYSTORE_PASSWORD: ${{ secrets.ORRERY_UPLOAD_KEYSTORE_PASSWORD }}
-          ORRERY_KEY_ALIAS: ${{ secrets.ORRERY_UPLOAD_KEY_ALIAS }}
-          ORRERY_KEY_PASSWORD: ${{ secrets.ORRERY_UPLOAD_KEY_PASSWORD }}
+          ORRERY_KEYSTORE_PASSWORD: ${{ secrets.ORRERY_UPLOAD_KEYSTORE_PASSWORD || secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ORRERY_KEY_ALIAS: ${{ secrets.ORRERY_UPLOAD_KEY_ALIAS || secrets.ANDROID_KEY_ALIAS }}
+          ORRERY_KEY_PASSWORD: ${{ secrets.ORRERY_UPLOAD_KEY_PASSWORD || secrets.ANDROID_KEY_PASSWORD }}
         run: ./gradlew --no-daemon bundleRelease assembleRelease --console=plain
 
       - name: Verify the bundle is signed with the upload key and record fingerprints

@@ -1,17 +1,22 @@
 name: Mobile (Android) build check
 
-# Proves the Capacitor shell builds on every change to mobile/ or web/: stages the page, syncs it, builds a debug APK and an
-# unsigned release bundle (AAB). No secrets are used. The signed build is mobile-android-release.yml.
+# Proves the Android app on every change to it or to the page: lint, a debug APK and an unsigned release bundle, then the app
+# itself started on an emulator (mobile/android/app/src/androidTest). No secrets. The signed build is mobile-android-release.yml.
 
 on:
   push:
-    paths: ['mobile/**', 'web/**', '.github/workflows/mobile-android.yml']
+    branches: [main]
+    paths: ['mobile/**', '!mobile/ios/**', 'web/**', '.github/workflows/mobile-android.yml']
   pull_request:
-    paths: ['mobile/**', 'web/**', '.github/workflows/mobile-android.yml']
+    paths: ['mobile/**', '!mobile/ios/**', 'web/**', '.github/workflows/mobile-android.yml']
   workflow_dispatch:
 
 permissions:
   contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -28,7 +33,7 @@ jobs:
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v4
         with:
-          cache-read-only: true
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
       - uses: android-actions/setup-android@v4
         with:
           packages: platform-tools
@@ -37,11 +42,82 @@ jobs:
           yes | sdkmanager --licenses >/dev/null 2>&1 || true
           sdkmanager "platforms;android-36" "build-tools;36.0.0"
       - name: Stage the page and sync it into the Android project
-        working-directory: mobile
         run: |
+          (cd web/fonts && npm install --no-audit --no-fund --no-package-lock)
+          cd mobile
           npm ci --no-audit --no-fund
           node scripts/stage-web.mjs
           npx cap sync android
-      - name: Build the debug APK and the unsigned release bundle
+      - name: Lint, the debug APK, the test APK and the unsigned release bundle
         working-directory: mobile/android
-        run: ./gradlew --no-daemon assembleDebug bundleRelease --console=plain
+        run: ./gradlew --no-daemon :app:lintRelease assembleDebug :app:assembleDebugAndroidTest bundleRelease --console=plain
+      - name: What the release bundle says of itself
+        working-directory: mobile/android
+        run: |
+          aapt2=$ANDROID_HOME/build-tools/36.0.0/aapt2
+          $aapt2 dump badging app/build/outputs/apk/debug/app-debug.apk | grep -E "^package|sdkVersion|targetSdk|uses-permission" | tee /tmp/badging
+          grep -q "targetSdkVersion:'36'" /tmp/badging
+          ! grep "uses-permission" /tmp/badging | grep -v -e INTERNET -e DYNAMIC_RECEIVER
+          ls -la app/build/outputs/bundle/release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-debug
+          path: |
+            mobile/android/app/build/outputs/apk/debug/*.apk
+            mobile/android/app/build/outputs/apk/androidTest/debug/*.apk
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-lint
+          path: mobile/android/app/build/reports/lint-results-release.html
+          if-no-files-found: ignore
+          retention-days: 7
+
+  emulator:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: android-debug
+          path: apks
+      - name: Let the emulator use the machine's virtualisation
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: platform-tools
+      - name: Start the app on Android 16
+        run: |
+          set -e
+          yes | sdkmanager --licenses >/dev/null 2>&1 || true
+          sdkmanager "emulator" "system-images;android-36;google_apis;x86_64" >/dev/null
+          export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
+          echo no | avdmanager create avd -n t -k "system-images;android-36;google_apis;x86_64" -d pixel_6 --force
+          (emulator -avd t -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -memory 4096 > emu.log 2>&1 &)
+          adb wait-for-device
+          timeout 420 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = 1 ]; do sleep 3; done'
+          adb shell settings put global window_animation_scale 0; adb shell settings put global transition_animation_scale 0; adb shell settings put global animator_duration_scale 0
+          for i in 1 2 3; do adb install -r -t apks/debug/app-debug.apk && break; sleep 10; done
+          adb install -r -t apks/androidTest/debug/app-debug-androidTest.apk
+          # first as a person would: the first screen, then the same at twice the text size
+          adb shell am start -W -n com.asoc.orrery/.MainActivity; sleep 15; adb exec-out screencap -p > start.png
+          adb shell settings put system font_scale 2.0; sleep 2; adb shell am force-stop com.asoc.orrery; adb shell am start -W -n com.asoc.orrery/.MainActivity; sleep 10; adb exec-out screencap -p > start-large.png; adb shell settings put system font_scale 1.0
+          adb shell pm clear com.asoc.orrery
+          adb shell am instrument -w -r com.asoc.orrery.test/androidx.test.runner.AndroidJUnitRunner | tee test.log
+          adb shell am start -W -n com.asoc.orrery/.MainActivity; sleep 8; adb exec-out screencap -p > after.png; adb logcat -d -t 2000 > logcat.txt || true
+          grep -q "^OK (" test.log
+          ! grep -E "^(FAILURES|INSTRUMENTATION_FAILED)" test.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-emulator
+          path: |
+            *.png
+            test.log
+            logcat.txt
+            emu.log
+          retention-days: 7

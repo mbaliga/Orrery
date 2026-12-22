@@ -12,7 +12,9 @@ SRC = os.path.join(HERE, "src")
 # the data: the owner's own scan and content live outside the public tree (ORRERY_DATA, or src/ when present);
 # the public tree carries derived samples so the app builds and runs for anyone
 DATA = os.environ.get("ORRERY_DATA") or os.path.join(HERE, "src")
+PUBLIC = os.environ.get("ORRERY_PUBLIC") == "1"   # a build for other people: whatever data of your own lies here, it stays out
 def data_file(name):
+    if PUBLIC: return os.path.join(HERE, "src", name.replace(".js", ".sample.js"))
     for d in (DATA, os.path.join(HERE, "src")):
         f = os.path.join(d, name)
         if os.path.exists(f): return f
