@@ -150,7 +150,7 @@
   }
 
   // ---------------------------------------------------------------- nudges
-  var NUD = T.store.get('nudges', { upright: 30, stand: 50, eyes: 0, system: false });
+  var NUD = T.store.get('nudges', (window.ORRERY_BUILD || {}).sample ? { upright: 0, stand: 0, eyes: 0, system: false } : { upright: 30, stand: 50, eyes: 0, system: false });
   T.nudges = function () { return NUD; };
   T.setNudges = function (patch) { Object.keys(patch).forEach(function (k) { NUD[k] = patch[k]; }); T.store.set('nudges', NUD); if (NUD.system && 'Notification' in window && Notification.permission === 'default') Notification.requestPermission(); };
   var lastFired = {};

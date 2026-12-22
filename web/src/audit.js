@@ -51,7 +51,7 @@
       if (lp.length >= 2) out.push({ kind: 'idea', strength: 0.5 + lp.length * 0.1, ps: lp.map(function (id) { return id.slice(2); }), title: 'A note connects ' + T.list(lp.map(function (id) { return E.get(id).name; }), 4) + ': “' + q.text.slice(0, 60) + (q.text.length > 60 ? '…' : '') + '”', evidence: 'the compiler’s links', move: 'If it is one idea, make it one task under one project.' });
     });
     // 6. a repo quiet for long while its purpose is live elsewhere: the registry's stalled projects
-    G.projects.forEach(function (p) { if (p.state === 'stalled') out.push({ kind: 'stalled', strength: 0.4, ps: [p.id], title: p.name + ' is stalled' + (p.last ? '; last commit ' + T.dm(p.last) : ''), evidence: 'registry state', move: 'Decide: continue, fold into a neighbour, or archive with a note.' }); });
+    G.projects.forEach(function (p) { if (p.state === 'stalled') out.push({ kind: 'stalled', strength: 0.4, ps: [p.id], title: p.name + ' is stalled' + (p.last ? '; last commit ' + T.dm(p.last) : ''), evidence: 'its state', move: 'Decide: continue, fold into a neighbour, or archive with a note.' }); });
     out.sort(function (a, b) { return b.strength - a.strength; });
     cache = out;
     return out;
@@ -63,13 +63,13 @@
     r.forEach(function (f) { by[f.kind] = (by[f.kind] || 0) + 1; });
     lines.push(T.plural(r.length, 'finding') + ': ' + Object.keys(by).map(function (k) { return by[k] + ' ' + KIND[k].toLowerCase(); }).join('; ') + '.');
     r.slice(0, 6).forEach(function (f) { lines.push('• ' + f.title + '. ' + f.move); });
-    lines.push('Read from the scan, the board and the notes, by words and shared libraries; in the build the model reads the repos themselves and writes the plan, with your own key or on the device.');
+    lines.push('Read from the scan, the board and the notes, by words and shared libraries.');
     return lines;
   };
   T.renderAudit = function (host) {
     var r = T.redundancies();
     var sec = el('section', { class: 'rs-sec' });
-    sec.appendChild(el('h3', { class: 'mod-t' }, 'Where work repeats ', el('span', { class: 'n' }, String(r.length)), T.info('Found by words and shared libraries across the scan, the board and the notes: the same stack with no shared module, the same task in two projects, overlapping purposes, notes that tie projects together, stalled repos. In the build the on-device or cloud model reads the repos themselves and writes the plan of action from these findings.', 'About the audit')));
+    sec.appendChild(el('h3', { class: 'mod-t' }, 'Where work repeats ', el('span', { class: 'n' }, String(r.length)), T.info('Found by words and shared libraries across the scan, the board and the notes: the same stack with no shared module, the same task in two projects, overlapping purposes, notes that tie projects together, stalled repos.', 'About the audit')));
     if (!r.length) sec.appendChild(el('p', { class: 'rs-p' }, 'Nothing repeats, by this reading.'));
     r.slice(0, 12).forEach(function (f) {
       var row = el('div', { class: 'au' });

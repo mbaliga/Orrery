@@ -5,15 +5,16 @@
   var STATUS = T.STATUS = [['backlog', 'Backlog'], ['ready', 'Ready'], ['doing', 'In progress'], ['review', 'In review'], ['done', 'Done']];
   var WIP = 5;
 
-  // ---- model (local to this browser in the prototype; GitHub is the store in the build)
-  var saved = T.store.get('tasks', null);
+  // ---- model: your workspace's files when you keep one (wspage.js); else what the page was built with, and your changes to it kept in this browser
+  var own = !!window.ORRERY_WS, saved = own ? null : T.store.get('tasks', null);
   T.tasks = SEED.tasks.map(function (t) { var c = {}; Object.keys(t).forEach(function (k) { c[k] = t[k]; }); return c; });
   if (saved) {
     T.tasks.forEach(function (t) { if (saved.status && saved.status[t.id]) t.status = saved.status[t.id]; });
     (saved.added || []).forEach(function (t) { T.tasks.push(t); });
   }
-  T.notes = T.store.get('notes', null) || SEED.notes.map(function (n) { var c = {}; Object.keys(n).forEach(function (k) { c[k] = n[k]; }); return c; });
+  T.notes = (own ? null : T.store.get('notes', null)) || SEED.notes.map(function (n) { var c = {}; Object.keys(n).forEach(function (k) { c[k] = n[k]; }); return c; });
   function persist() {
+    if (T.ws && T.ws.on()) { T.ws.capture(); return; }
     var status = {}, added = [];
     T.tasks.forEach(function (t) { if (t.added) added.push(t); else status[t.id] = t.status; });
     T.store.set('tasks', { status: status, added: added });
@@ -23,6 +24,7 @@
 
   var byId = T.taskById = function (id) { for (var i = 0; i < T.tasks.length; i++) if (T.tasks[i].id === id) return T.tasks[i]; return null; };
   var sched = T.schedById = function (id) { for (var i = 0; i < SEED.schedule.length; i++) if (SEED.schedule[i].id === id) return SEED.schedule[i]; return null; };
+  T.openIn = function (pid) { return T.tasks.filter(function (t) { return t.status !== 'done' && (t.p === pid || (t.also || []).indexOf(pid) >= 0); }).length; };
   T.node = function (id) { return byId(id) || sched(id); };
   T.isDone = function (id) {
     var t = byId(id);
@@ -75,28 +77,28 @@
     t.status = status;
     if (T.sfx) T.sfx(status === 'done' ? 'done' : 'tick');
     if (status === 'done' && T.logDone) T.logDone(id);
+    if (status === 'done') t.at = new Date().toISOString();
     persist();
     T.emit('tasks');
     var name = STATUS.filter(function (s) { return s[0] === status; })[0][1];
-    T.toast('Moved to ' + name + '. In the build this sets Status on GitHub.');
+    T.toast('Moved to ' + name + '.');
   };
 
   T.openTask = function (id, anchor) {
     var t = T.node(id);
+    if (t && t.of) { id = t.of; t = byId(id); }   // a task's due date opens the task
     if (!t) return;
     T.openPop(anchor, function (pop) {
       var isTask = !!byId(id);
       pop.appendChild(el('b', { style: { display: 'block', 'font-size': 'var(--fs-sm)', 'font-weight': '500', color: 'var(--ink)', 'margin-bottom': '.3rem' } }, t.title));
-      var meta = [T.projectName(t.p)];
-      if (isTask) { meta.push(T.trackName(t.lane)); meta.push(T.E.get('a:' + t.agent).name); }
+      var meta = [T.projectName(t.p)], who = T.E.get('a:' + t.agent);
+      if (isTask) { meta.push(T.trackName(t.lane)); meta.push(who ? who.name : t.agent); if (t.due) meta.push('due ' + T.dm(window.ORRERY_FILES.when(t.due))); }
       else meta.push(T.dm(t.at) + ' ' + new Date(t.at).getFullYear() + (t.where ? ', ' + t.where : ''));
       pop.appendChild(el('span', { class: 'row-s', style: { 'white-space': 'normal' } }, meta.join(', ')));
-      if (t.real) pop.appendChild(el('span', { class: 'row-s' }, 'Real: from your repos or the registry'));
-      else if (t.plan) pop.appendChild(el('span', { class: 'row-s' }, 'From your publishing calendar or the venue\u2019s page'));
-      else pop.appendChild(el('span', { class: 'row-s' }, 'Example'));
+      if (!t.real && !own && (window.ORRERY_BUILD || {}).sample && !T.userDataActive()) pop.appendChild(el('span', { class: 'row-s' }, 'Sample'));
       if (t.stalled) pop.appendChild(el('span', { class: 'row-s' }, 'No movement for ' + t.stalled));
       if (t.slipped) pop.appendChild(el('span', { class: 'row-s' }, 'Slipped ' + t.slipped));
-      if (t.note) pop.appendChild(el('p', { style: { margin: '.6rem 0 0', color: 'var(--ink-2)' } }, t.note));
+      if (t.note) pop.appendChild(el('p', { class: 'pop-n' }, t.note));
       if (t.send && t.send.length) {
         var ready = t.send.filter(function (x) { return x[1] && T.isDone(x[1]); }).length;
         pop.appendChild(el('span', { class: 'mod-t' }, 'To send, ' + ready + ' of ' + t.send.length + ' ready'));
@@ -134,7 +136,8 @@
         pop.appendChild(seg);
       }
       pop.appendChild(el('div', { class: 'seg', style: { 'margin-top': '.9rem' } },
-        el('button', { class: 'chip', on: { click: function () { closePop(); T.setLens('p:' + t.p); } } }, 'Lens on ' + T.projectName(t.p))));
+        T.edit ? el('button', { class: 'chip', on: { click: function () { closePop(); T.edit(isTask ? 'task' : 'date', t); } } }, 'Edit') : null,
+        T.P.has(t.p) ? el('button', { class: 'chip', on: { click: function () { closePop(); T.setLens('p:' + t.p); } } }, 'Lens on ' + T.projectName(t.p)) : null));
     });
   };
 
@@ -146,9 +149,9 @@
       pop.appendChild(el('b', { style: { display: 'block', 'font-size': 'var(--fs-sm)', 'font-weight': '500', color: 'var(--ink)', 'margin-bottom': '.3rem' } }, c.title));
       pop.appendChild(el('span', { class: 'row-s', style: { 'white-space': 'normal' } },
         T.plural(c.repos.length, 'pull request') + ', last commit ' + T.ago(c.last) + ' ago by ' + c.who.join(', ')));
-      pop.appendChild(el('span', { class: 'row-s', style: { 'white-space': 'normal' } }, 'Branch ' + (c.branch || 'none') + '. Real: read from git.'));
+      pop.appendChild(el('span', { class: 'row-s', style: { 'white-space': 'normal' } }, 'Branch ' + (c.branch || 'none') + ', as of the last scan.'));
       if (c.sub) pop.appendChild(el('p', { style: { margin: '.6rem 0 0', color: 'var(--ink-2)' } }, c.sub));
-      pop.appendChild(el('span', { class: 'mod-t' }, 'Open on GitHub'));
+      pop.appendChild(el('span', { class: 'mod-t' }, T.repoOwner() ? 'Open on GitHub' : 'Pull requests'));
       var list = el('div', { class: 'links' });
       c.repos.forEach(function (r) {
         var p = T.P.get(r[0]);
@@ -156,7 +159,6 @@
           el('span', null, p.name), el('span', { class: 'mono' }, '#' + r[1] + (r[2] ? ', ' + r[2] + ' ahead' : ''))));
       });
       pop.appendChild(list);
-      pop.appendChild(el('p', { class: 'cap', style: { 'margin-top': '.8rem' } }, 'In the build, Approve and Merge act here and on GitHub at once.'));
     });
   };
   function changeCard(c) {
@@ -178,11 +180,12 @@
     if (t.status !== 'backlog') {
       var r = el('span', { class: 'r' });
       if (held && !done) r.appendChild(el('span', { title: 'Held by ' + held }, 'held ' + held));
+      if (t.due && !done) r.appendChild(el('span', { title: 'Due' }, T.dm(window.ORRERY_FILES.when(t.due))));
       if (t.stalled && !done) r.appendChild(el('span', { title: 'No movement' }, t.stalled));
       if (t.kind === 'gate' && !done) r.appendChild(el('i', { class: 'dia', title: 'Needs you' }));
       if (done) r.appendChild(el('i', { class: 'tick' }));
       r.appendChild(T.agentGlyph(t.agent));
-      c.appendChild(el('span', { class: 'kcard-m' }, el('span', { class: 'p' }, T.projectName(t.p)), r));
+      c.appendChild(el('span', { class: 'kcard-m' }, el('span', { class: 'p' }, t.p ? T.projectName(t.p) : ''), r));
     } else if (t.kind === 'gate') {
       c.firstChild.insertBefore(el('i', { class: 'dia', style: { 'margin-right': '.45em' } }), c.firstChild.firstChild);
     }
@@ -206,7 +209,7 @@
       }
       var body = el('div', { class: 'kcol-b' });
       list.forEach(function (t) { body.appendChild(card(t)); });
-      if (s[0] === 'review') {
+      if (s[0] === 'review' && !T.noScan) {
         var cs = G.changes.filter(function (c) { return T.changeInLens(c) && c.agent !== 'bot'; });
         cs.forEach(function (c) { body.appendChild(changeCard(c)); });
         n += cs.length;
@@ -214,6 +217,7 @@
         head.appendChild(el('span', { class: 'src', title: 'Open pull requests, grouped by branch' }, 'git'));
       }
       if (!list.length) body.appendChild(el('span', { class: 'kmore' }, s[0] === 'done' ? 'Nothing closed yet' : 'Empty'));
+      if (T.edit && s[0] !== 'done') body.appendChild(el('button', { class: 'kadd', 'aria-label': 'Add a task to ' + s[1], on: { click: function (ev) { ev.stopPropagation(); T.edit('task', null, { status: s[0] }); } } }, '+ Task'));
       box.appendChild(el('div', { class: 'kcol', data: { s: s[0] } }, head, body));
     });
     T.$('#boardN').textContent = String(n);
@@ -309,6 +313,7 @@
     var now = new Date();
     T.$('#dayD').textContent = T.DAY[now.getDay()] + ' ' + now.getDate() + ' ' + T.MONL[now.getMonth()];
 
+    if (T.renderOwnDay) T.renderOwnDay();
     var dg = T.$('#digest'); T.clear(dg);
     var week = Date.now() - 7 * 864e5;
     var moves = G.moves.filter(function (m) {
@@ -394,10 +399,10 @@
   // ---- notes: each one has a place in the canopy. Free notes keep their spot in front of you;
   // a note tied to a project rides above it on the ring and turns with it.
   // sample notes start in the clear air around the ring: two pinned ones close, the rest further off
-  var PLACE = {
+  var PLACE = own ? {} : {
     n1: { x: -1.99, y: 1.14, z: 7.4 }, n3: { x: 1.58, y: 1.09, z: 7.2 }, n5: { x: -3.0, y: -0.17, z: 10.4 },
     n6: { x: 2.24, y: -0.28, z: 11 }, n9: { x: -2.65, y: 0.14, z: 13 },
-    n2: { att: 'hyle', lift: 0 }, n4: { att: 'hyle', lift: 0.4 }, n7: { att: 'runout', lift: 0 }, n8: { att: 'animalcules', lift: 0 }
+    n2: { att: 'p5', lift: 0 }, n4: { att: 'p5', lift: 0.4 }, n7: { att: 'p9', lift: 0 }, n8: { att: 'p12', lift: 0 }
   };
   T.notes.forEach(function (n, i) {
     if (n.x != null || n.att) return;
@@ -457,6 +462,7 @@
     act('Further', function () { T.noteDepth(n, 1.38); }, null, T.canopyDepth && !T.canopyDepth() ? 'Down a shelf: smaller and quieter' : 'Push it away');
     if (n.att) act('Untie', function () { T.noteFree(n); T.saveNotes(); T.toast('Untied. It stays where it is.'); });
     act('To task', function () { toTask(n); });
+    if (own && T.edit) act('Open', function () { T.edit('note', n); });
     act('Delete', function () { var i = T.notes.indexOf(n); if (i >= 0) T.notes.splice(i, 1); T.saveNotes(); T.toast('Note deleted.'); }, 'warn');
     box.hidden = false;
     if (T.canopyNoteActive) T.canopyNoteActive(n);
@@ -490,7 +496,7 @@
   T.addNote = function (text, pos, fromAsk) {
     var m = text.match(/#([\w-]+)/), body = text.replace(/\s*#[\w-]+/g, '').trim() || text;
     var lens = S.lens && T.E.get(S.lens), d = new Date(), i = T.notes.length;
-    var note = { id: 'n-' + Date.now(), text: body, tag: m ? m[1].toLowerCase() : (lens && lens.band === 'p' ? lens.p.id : 'idea'),
+    var note = { id: T.newId('n'), text: body, tag: m ? m[1].toLowerCase() : (lens && lens.band === 'p' ? lens.p.id : 'idea'),
       at: d.getFullYear() + '-' + T.pad(d.getMonth() + 1) + '-' + T.pad(d.getDate()), fresh: Date.now() };
     if (pos) Object.keys(pos).forEach(function (k) { note[k] = pos[k]; });
     else { note.shelf = 0; note.x = ((i % 5) - 2) * 1.1; note.y = 0.2 + (i % 3) * 0.45; note.z = 8 + (i % 4) * 1.4; }
@@ -507,10 +513,12 @@
     return note;
   };
   T.addTask = function (title, pid) {
-    T.tasks.push({ id: 'x-' + Date.now(), title: title.length > 90 ? title.slice(0, 88) + '\u2026' : title, p: pid, lane: 'design', status: 'ready', agent: 'you', added: true });
+    if (!T.P.has(pid)) pid = '';
+    var lane = (SEED.tracks[0] || ['build'])[0];
+    T.tasks.push({ id: T.newId('x'), kind: 'task', title: title.length > 90 && !own ? title.slice(0, 88) + '\u2026' : title, p: pid, lane: lane, status: 'ready', agent: 'you', owner: 'you', added: true, real: own || undefined });
     persist();
     T.emit('tasks');
-    T.toast('Added to Ready under ' + T.projectName(pid) + '. In the build it opens an issue there.');
+    T.toast('Added to Ready' + (pid ? ' under ' + T.projectName(pid) : '') + '.');
   };
   function submitForm(ev) {
     if (ev) ev.preventDefault();
@@ -537,7 +545,7 @@
 
   function toTask(n) {
     var lens = S.lens && T.E.get(S.lens);
-    var pid = n.att && T.P.has(n.att) ? n.att : lens && lens.band === 'p' ? lens.p.id : (T.P.has(n.tag) ? n.tag : 'tracker');
+    var pid = n.att && T.P.has(n.att) ? n.att : lens && lens.band === 'p' ? lens.p.id : (T.P.has(n.tag) ? n.tag : '');
     T.notes.splice(T.notes.indexOf(n), 1);
     T.addTask(n.text, pid);
     T.saveNotes();

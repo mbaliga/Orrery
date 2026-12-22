@@ -11,9 +11,9 @@ const { chromium } = require('playwright'); const path = require('path');
   await page.screenshot({ path: '../shots/g9-brush.png', clip: { x: Y.cx - Y.gR - 40, y: Y.cy - Y.gR - 40, width: Y.gR * 2 + 80, height: Y.gR * 2 + 80 } });
   await page.keyboard.press('Escape'); await page.waitForTimeout(200);
   // find a node and drag it
-  const n = await page.evaluate(() => { const Y = T.yearProbe().Y; const n = Y.nodes.find(n => n.band === 'p' && n.e.p.id === 'fylz'); return { x: n.sx, y: n.sy, id: n.id, px: n.x, py: n.y }; });
+  const n = await page.evaluate(() => { const Y = T.yearProbe().Y; const n = Y.nodes.find(n => n.band === 'p' && n.e.p.id === 'p1'); return { x: n.sx, y: n.sy, id: n.id, px: n.x, py: n.y }; });
   await page.mouse.move(n.x, n.y); await page.mouse.down(); await page.mouse.move(n.x + 120, n.y + 60, { steps: 10 }); await page.mouse.up(); await page.waitForTimeout(300);
-  const after = await page.evaluate(() => { const Y = T.yearProbe().Y; const n = Y.nodes.find(n => n.e && n.e.p && n.e.p.id === 'fylz'); return { px: n.x, py: n.y, pinned: n.pinned }; }); console.log('dragged', n.px.toFixed(3), '→', after.px.toFixed(3), 'pinned', after.pinned);
+  const after = await page.evaluate(() => { const Y = T.yearProbe().Y; const n = Y.nodes.find(n => n.e && n.e.p && n.e.p.id === 'p1'); return { px: n.x, py: n.y, pinned: n.pinned }; }); console.log('dragged', n.px.toFixed(3), '→', after.px.toFixed(3), 'pinned', after.pinned);
   // wheel zoom
   await page.mouse.move(Y.cx, Y.cy); await page.mouse.wheel(0, -400); await page.waitForTimeout(200);
   console.log('zoom', await page.evaluate(() => T.yearProbe().GE ? T.yearProbe().GE.state.zoom : 'n/a'));

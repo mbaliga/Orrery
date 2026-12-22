@@ -69,7 +69,7 @@
       });
     var nx = T.upcomingNudges(1, true)[0];
     if (!L.children.length && !R.children.length && !nx) {
-      N.appendChild(el('span', null, 'Nothing dated in this lens. Esc for all work.'));
+      N.appendChild(el('span', null, S.lens ? 'Nothing dated in this lens. Esc for all work.' : 'Nothing dated yet.'));
       return;
     }
     if (nx) {
@@ -98,11 +98,11 @@
       cd.appendChild(el('button', { class: 'clock-r' + (i === 0 ? ' first' : ''), on: { click: function (ev) { T.openTask(s.id, ev.currentTarget); } } },
         el('span', { class: 'row-t' }, s.title), T.countdown(s.at), el('span', { class: 'row-s' }, sub)));
     });
-    if (!rows.length) cd.appendChild(el('p', { class: 'empty' }, 'No dates in this lens.'));
+    if (!rows.length) cd.appendChild(el('p', { class: 'empty' }, S.lens ? 'No dates in this lens.' : 'No dates yet.'));
     T.upcomingNudges(S.mode === 'pano' ? 5 : 8, true).forEach(function (n) {
       nz.appendChild(el('button', { class: 'row', on: { click: function (ev) { T.openTask(n.item.id, ev.currentTarget); } } },
         el('i', { class: n.send ? 'bell s' : 'bell' }),
-        el('span', null, el('span', { class: 'row-t' }, n.item.title), el('span', { class: 'row-s' }, n.label + (n.send ? ', push and calendar' : ', push'))),
+        el('span', null, el('span', { class: 'row-t' }, n.item.title), el('span', { class: 'row-s' }, n.label)),
         el('span', { class: 'row-r' }, T.DAY[n.when.getDay()].slice(0, 3) + ' ' + T.dm(n.when))));
     });
   }
@@ -114,6 +114,8 @@
     T.clear(host);
     var now = Date.now();
     var items = SEED.schedule.filter(function (s) { return new Date(s.at).getTime() > now - DAYMS; }).sort(function (a, b) { return new Date(a.at) - new Date(b.at); }), month = null, box = null;
+    if (!items.length) host.appendChild(el('p', { class: 'empty' }, 'Nothing ahead.'));
+    if (T.edit) host.appendChild(el('button', { class: 'kadd', on: { click: function () { T.edit('date'); } } }, '+ Date'));
     items.forEach(function (s) {
       var d = new Date(s.at), key = T.MONL[d.getMonth()] + ' ' + d.getFullYear();
       if (key !== month) { month = key; box = el('div', { class: 'ag-day' }, el('div', { class: 'ag-m' }, key)); host.appendChild(box); }

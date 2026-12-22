@@ -1258,3 +1258,62 @@ html.bodying body{overflow:hidden}
 .ws-chip{font:inherit;font-size:var(--fs-xs);color:var(--ink-3);background:transparent;border:1px solid var(--hair-2);border-radius:99px;padding:.25rem .7rem;cursor:pointer}
 .ws-chip.on{color:#000;background:var(--ink);border-color:var(--ink)}
 .ws-chip:focus-visible{outline:1px solid var(--ink);outline-offset:2px}
+
+/* workspace: the first screen, the forms, what changed in two places, and the word at the top */
+.ws-l>span:first-child{display:block}
+.ws-h{font-size:var(--fs-xs);letter-spacing:0;text-transform:none;color:var(--ink-3);line-height:1.45}
+.sheet-in p.ws-h{margin:0}
+.ws-h a,.ws-facts a{color:var(--ink);text-decoration:underline;text-underline-offset:.2em}
+.ws-form{gap:1.35rem}
+.ws-l{gap:.5rem}
+.ws-text{font-size:16px;line-height:1.4;width:100%;min-width:0;border-radius:0}
+textarea.ws-text{resize:none;overflow:hidden;font-family:inherit}
+.ws-sel{appearance:none;-webkit-appearance:none;padding-right:1.4rem;text-overflow:ellipsis;background:linear-gradient(45deg,transparent 50%,var(--ink-3) 50%) calc(100% - 9px) 55%/5px 5px no-repeat,linear-gradient(135deg,var(--ink-3) 50%,transparent 50%) calc(100% - 4px) 55%/5px 5px no-repeat}
+.ws-sel option{background:var(--raised);color:var(--ink-solid)}
+input[type=date].ws-text,input[type=datetime-local].ws-text{color-scheme:dark;min-height:2.3rem}
+.ws-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(11rem,1fr));gap:1.35rem 1.6rem}
+.ws-two{display:flex;flex-wrap:wrap;gap:.6rem 1.4rem}
+.ws-two>*{flex:1 1 11rem}
+.ws-waits{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+.ws-waits .ws-sel{flex:1 1 13rem}
+.ws-chip{min-height:2.1rem;padding:.35rem .85rem;text-align:left;max-width:100%}
+.ws-chips{letter-spacing:0;text-transform:none}
+.ws-btn{min-height:2.7rem}
+.ws-btn:disabled{opacity:.4;cursor:default}
+.ws-warn{margin-left:auto;color:var(--violet-hi)}
+.ws-choices{display:flex;flex-direction:column;margin:1.8rem 0 0}
+.ws-choice{display:flex;flex-direction:column;gap:.2rem;padding:1.05rem 0;border-top:1px solid var(--hair);transition:color var(--fast) var(--ease)}
+.ws-choice b{font-size:1.15rem;font-weight:400;color:var(--ink-2)}
+.ws-choice.first b,.ws-choice:hover b,.ws-choice:focus-visible b{color:var(--ink-solid)}
+.ws-choice span{color:var(--ink-3)}
+.ws-item{display:flex;flex-direction:column;gap:.15rem;padding:.5rem 0}
+.ws-item b{font-weight:400;color:var(--ink)}
+.ws-item span{color:var(--ink-3);font-size:var(--fs-xs)}
+.ws-facts{display:flex;flex-direction:column;gap:.7rem;margin:1rem 0 1.4rem}
+.ws-facts li{padding-left:1.1rem;position:relative}
+.ws-facts li::before{content:"";position:absolute;left:0;top:.62em;width:.34rem;height:.34rem;border-radius:50%;border:1px solid var(--ink-3)}
+.ws-facts li.warn{color:var(--ink-solid)}
+.ws-facts li.warn::before{background:var(--violet);border-color:var(--violet);border-radius:0;transform:rotate(45deg)}
+.ws-conf{border-top:1px solid var(--hair);margin-top:1.8rem;padding-bottom:.6rem}
+.ws-conf h3{margin:1.3rem 0 .3rem}
+.sheet-in p.ws-ct{color:var(--ink);font-size:1.1rem;margin-bottom:1rem}
+.sheet-in p.ws-l{margin:.9rem 0 .4rem}
+.ws-vs{display:grid;grid-template-columns:repeat(auto-fit,minmax(12rem,1fr));gap:.7rem 1.6rem;margin-bottom:.8rem}
+.ws-side{display:flex;flex-direction:column;gap:.25rem;padding:.6rem 0 .7rem;border-bottom:1px solid var(--hair-2);color:var(--ink-3);white-space:pre-wrap;overflow-wrap:anywhere}
+.ws-side b{font-weight:400;color:var(--ink-2)}
+.ws-side[aria-checked="true"]{border-bottom-color:var(--ink)}
+.ws-side[aria-checked="true"] b{color:var(--ink-solid)}
+.ws-side[aria-checked="true"]>span::after{content:" \2713"}
+.sync-b[data-tone="ask"]{color:var(--violet-hi)}
+.sync-b[data-tone="ask"]::before{content:"";display:inline-block;width:.42em;height:.42em;margin-right:.7em;transform:rotate(45deg) translateY(-.1em);background:currentColor}
+.kadd{font-size:var(--fs-xs);color:var(--ink-3);padding:.55rem 0;min-height:2.2rem;transition:color var(--fast) var(--ease)}
+.kadd:hover,.kadd:focus-visible{color:var(--ink)}
+.own{margin-bottom:1.6rem}
+.own-0{font-size:var(--fs-md);color:var(--ink-2);max-width:32ch;margin-bottom:.6rem}
+.own-add{display:flex;flex-wrap:wrap;gap:.2rem 1.7rem;margin-bottom:.8rem}
+.own-add .kadd{font-size:var(--fs-sm);color:var(--ink-2)}
+.pop-n{margin:.6rem 0 0;color:var(--ink-2);white-space:pre-wrap;overflow-wrap:anywhere}
+/* nothing scanned: no view speaks of commits, so what only commits could fill is not there at all */
+[data-scan="0"] :is(#m-agents,#m-vitals,#m-signal,.sec-moved,#sinceSum){display:none!important}
+[data-shell]:not([data-shell="browser"]) #fsBtn{display:none}
+[data-shell="android"] #askMic,[data-shell="ios"] #askMic,[data-shell="linux"] #askMic,[data-shell="windows"] #askMic,[data-shell="macos"] #askMic,[data-shell="ubuntutouch"] #askMic{display:none}

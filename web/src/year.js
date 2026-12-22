@@ -34,9 +34,13 @@
   var RANK = { hard: 4, plan: 3, send: 2, done: 1 };
   var dated = {};
   function addDated(k, it) { (dated[k] = dated[k] || []).push(it); }
+  function readDated() {
+  Object.keys(dated).forEach(function (k) { delete dated[k]; });
   SEED.schedule.forEach(function (s) { addDated(dkey(new Date(s.at)), { kind: s.hard ? 'hard' : s.minor ? 'send' : 'plan', s: s, title: s.title, ps: [s.p] }); });
-  (SEED.tasks || []).forEach(function (t) { if (t.status === 'done' && t.at && t.real) addDated(t.at.slice(0, 10), { kind: 'done', s: t, title: t.title, ps: [t.p].concat(t.also || []) }); });
+  ((T.ws && T.ws.on() ? T.tasks : SEED.tasks) || []).forEach(function (t) { if (t.status === 'done' && t.at && t.real) addDated(dkey(new Date(t.at)), { kind: 'done', s: t, title: t.title, ps: [t.p].concat(t.also || []) }); });
   Object.keys(dated).forEach(function (k) { dated[k].sort(function (a, b) { return RANK[b.kind] - RANK[a.kind]; }); });
+  }
+  readDated();
   // the publishing pulse: posts on set days through the sprint
   var pulse = {};
   (function () {
@@ -573,7 +577,7 @@
       if (e.band === 'p') {
         var ws = weeksOf(e.p.id), best = null, bn = 0;
         ws.forEach(function (w) { var n = weekTotal(e.p.id, w); if (n > bn) { bn = n; best = w; } });
-        s = e.p.src === 'scan' ? T.int(e.p.commits) + ' commits since May, in ' + T.plural(ws.length, 'week') + (best ? '. Busiest: the week of ' + T.dm(fromKey(best)) + ', ' + bn + '.' : '.') : 'From notes, not scanned yet.';
+        s = e.p.src === 'scan' ? T.int(e.p.commits) + ' commits since ' + T.since + ', in ' + T.plural(ws.length, 'week') + (best ? '. Busiest: the week of ' + T.dm(fromKey(best)) + ', ' + bn + '.' : '.') : 'From notes, not scanned yet.';
         var up = Object.keys(dated).filter(function (dk) { return dk >= dkey(new Date()) && dated[dk].some(function (it) { return it.ps.indexOf(e.p.id) >= 0 && it.kind !== 'done'; }); }).sort();
         if (up.length) s += '\nNext dated: ' + dated[up[0]].filter(function (it) { return it.ps.indexOf(e.p.id) >= 0; })[0].title + ', ' + T.dm(fromKey(up[0])) + '.';
       } else s = dsc.sub + '. Their weeks are lit around the year.';
@@ -723,6 +727,7 @@
     leftEl = el('div', { class: 'yf-l' }, cardEl, sprintEl); sideEl = el('div', { class: 'yf-r' }, runEl, legendEl, keyEl);
     rangeEl = T.$('#yearR');
     T.$('#yearF').appendChild(leftEl); T.$('#yearF').appendChild(sideEl);
+    ['dates', 'tasks'].forEach(function (ev) { T.on(ev, function () { readDated(); Y.cacheKey = ''; if (Y.open) kick(); }); });
     T.on('plan', function () { if (Y.open) { paintPlan(); kick(); } });
     T.on('notes', function () { Y.nodes = []; if (Y.open) { buildGraph(); setLit(); kick(); } });
     T.on('look', function () { Y.nodes = []; if (Y.open) { buildGraph(); setLit(); kick(); } });

@@ -4,6 +4,8 @@
   var T = window.T, S = T.S, E = T.E, el = T.el;
   var app = T.$('#app');
   var VIEWS = [['canopy', 'Canopy'], ['dial', 'Dial'], ['resume', 'Resume'], ['today', 'Today'], ['board', 'Board'], ['crew', 'Crew'], ['time', 'Time'], ['chains', 'Chains'], ['releases', 'Releases']];
+  // Crew is read from commits; with none counted, Focus and the day's measures it also holds are under Today
+  if (T.noScan) VIEWS = [['today', 'Today'], ['board', 'Board'], ['time', 'Time'], ['canopy', 'Canopy'], ['dial', 'Dial'], ['chains', 'Chains'], ['releases', 'Releases'], ['resume', 'Resume']];
   var SHEETS = { chains: ['#m-deps', '#chainsBtn'], releases: ['#m-rel', '#relBtn'], resume: ['#m-resume', '#resumeBtn'] };
   var LAYERS = [['n', 'Kinds of work'], ['a', 'Agents'], ['h', 'When'], ['f', 'Platforms'], ['l', 'Languages'], ['t', 'Libraries'], ['s', 'Shared']];
   function known(v) { return VIEWS.some(function (x) { return x[0] === v; }); }
@@ -196,7 +198,7 @@
     buildControls();
     T.initBoard();
     T.initNotes();
-    var hash = (location.hash || '').replace('#', ''), saved = T.store.get('view', 'canopy');
+    var hash = (location.hash || '').replace('#', ''), saved = T.store.get('view', window.ORRERY_WS ? 'today' : 'canopy');
     setView(known(hash) ? hash : known(saved) ? saved : 'canopy', true);
     measureTop();
     T.initLook();
@@ -211,7 +213,8 @@
     if (T.initDesk) T.initDesk();
     if (T.initMap) T.initMap();
     if (T.initBridge) T.initBridge();
-    if (T.initWorkspace) T.initWorkspace();
+    if (T.initWsUi) T.initWsUi();
+    if (T.initShell) T.initShell();
     T.initBody();
     T.initSettings();
     // the explanations that wait behind an info mark
@@ -219,7 +222,7 @@
     renderAll();
     paintLens();
     // a phone opens on the sky the first time; after that, wherever you left it
-    if (!known(hash) && T.store.get('lean', S.mode === 'stack' ? 'back' : 'in') === 'back') T.leanBack(false);
+    if (!known(hash) && T.store.get('lean', S.mode === 'stack' && !T.noScan ? 'back' : 'in') === 'back') T.leanBack(false);
     tickClock();
     setInterval(tickClock, 1000);
     setInterval(function () { T.renderToday(); T.renderHorizon(); T.renderHud(); T.renderDial(); T.renderAgents(); T.canopyRedraw(); }, 5 * 60 * 1000);

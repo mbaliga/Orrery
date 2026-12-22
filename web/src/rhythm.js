@@ -88,7 +88,7 @@
   T.clockTip = function (hit) {
     var h = hit.hour, rec = hoursFor(S.lens), box = document.createDocumentFragment();
     box.appendChild(T.el('b', null, T.pad(h) + ':00 to ' + T.pad(h + 1) + ':00'));
-    box.appendChild(T.el('span', { class: 'v' }, (S.lens && rec.e ? rec.what : 'All work') + ', since May'));
+    box.appendChild(T.el('span', { class: 'v' }, (S.lens && rec.e ? rec.what : 'All work') + ', since ' + T.since));
     box.appendChild(T.el('span', { class: 'k' }, 'Commits'));
     box.appendChild(T.el('span', { class: 'v' }, rec.you[h] + ' yours, ' + rec.ag[h] + ' by agents'));
     // which projects most, at this hour
@@ -170,11 +170,14 @@
     var bestH = Object.keys(byH).map(function (h) { var a = byH[h]; return { h: +h, e: a.reduce(function (x, y) { return x + y; }, 0) / a.length, n: a.length }; }).sort(function (a, b) { return b.e - a.e; });
     out.checkins = ck.length; out.bestHours = bestH.slice(0, 3);
     var lines = [];
-    lines.push('By your commits since May, ' + T.int(tot) + ' of them: ' + best[0].name + ' carries ' + T.pct(best[0].you / tot) + ', then ' + best[1].name + ' with ' + T.pct(best[1].you / tot) + '. ' + T.pct(out.night) + ' of your commits land between 21:00 and 05:00.');
+    if (T.noScan) lines.push('Orrery has no record of when you work: nothing has been scanned into this workspace.');
+    else {
+    lines.push('By your commits since ' + T.since + ', ' + T.int(tot) + ' of them: ' + best[0].name + ' carries ' + T.pct(best[0].you / tot) + ', then ' + best[1].name + ' with ' + T.pct(best[1].you / tot) + '. ' + T.pct(out.night) + ' of your commits land between 21:00 and 05:00.');
     lines.push('By weekday: ' + out.weekdays[0].name + ' ' + T.pct(out.weekdays[0].share) + ', ' + out.weekdays[1].name + ' ' + T.pct(out.weekdays[1].share) + '; ' + out.weekdays[6].name + ' is the quietest at ' + T.pct(out.weekdays[6].share) + '.');
+    }
     if (nn) { var top = nh.indexOf(Math.max.apply(null, nh)); lines.push(T.plural(nn, 'note') + ' carry an hour; most were written around ' + T.pad(top) + ':00.'); }
     if (ck.length) lines.push(T.plural(ck.length, 'check-in') + ' so far' + (bestH.length ? '; energy ran highest around ' + T.pad(bestH[0].h) + ':00 (' + bestH[0].e.toFixed(1) + ' of 5)' : '') + '.');
-    else lines.push('No check-ins yet, so commits are the only record of when you work. Mood and energy check-ins add the hours you felt best; Baseline adds the signal itself once it is connected.');
+    else lines.push('No check-ins yet. A tap for mood and one for energy add the hours you felt best.');
     out.lines = lines;
     return out;
   };

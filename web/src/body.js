@@ -28,7 +28,7 @@
   // ---------------------------------------------------------------- sessions
   var SAMPLE = [{ id: 'ss-sample', kind: 'fencing', label: 'Fencing class', at: (function () { var d = new Date(); d.setDate(d.getDate() - 2); d.setHours(18, 30, 0, 0); return d.toISOString(); })(), min: 85,
     segs: [{ k: 'warmup', min: 15 }, { k: 'footwork', min: 15 }, { k: 'drills', min: 35 }, { k: 'bouts', min: 20 }], load: SPORTS.fencing.load, sample: true }];
-  T.sessions = T.store.get('sessions', null) || SAMPLE;
+  T.sessions = T.store.get('sessions', null) || (window.ORRERY_WS ? [] : SAMPLE);
   function saveSessions() { T.store.set('sessions', T.sessions); T.emit('activity'); }
   function hard(s) { var n = 0; (s.segs || []).forEach(function (g) { if (HARD.indexOf(g.k) >= 0) n += g.min; }); return n; }
   T.sessionsOn = function (k) {

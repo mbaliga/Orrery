@@ -301,7 +301,7 @@
       if (dd < 0) continue;
       var pp = fp(FLOOR.lanes.publish, FLOOR.y, zOf(dd));
       if (!pp.v) continue;
-      g.fillStyle = rgba(INK, 0.4 * haze(pp.d) * (dimLens && !T.inLens('chakravyuha') ? 0.4 : 1));
+      g.fillStyle = rgba(INK, 0.4 * haze(pp.d) * (dimLens && !T.inLens(pu.p) ? 0.4 : 1));
       g.beginPath(); g.arc(pp.x, pp.y, clamp(0.012 * pp.s, 1, 3.2), 0, 6.283); g.fill();
     }
     // what is due, lane by lane
@@ -690,7 +690,7 @@
       if (pu.off.indexOf(key) >= 0) continue;
       var at = new Date(pd); at.setHours(pu.hourIst, 0, 0, 0);
       if (at.getTime() < t0 || at.getTime() > t1) continue;
-      g.fillStyle = rgba(INK, (at.getTime() < now ? 0.15 : 0.45) * (dimLens && !T.inLens('chakravyuha') ? 0.4 : 1));
+      g.fillStyle = rgba(INK, (at.getTime() < now ? 0.15 : 0.45) * (dimLens && !T.inLens(pu.p) ? 0.4 : 1));
       g.beginPath(); g.arc(X(at.getTime()), laneY(2) + rem * 0.55, 1.6, 0, 6.283); g.fill();
     }
     // what is due, lane by lane

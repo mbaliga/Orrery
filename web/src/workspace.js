@@ -1,4 +1,4 @@
-/* Making the page yours: the first-run sheet (load your own scan and content, name your GitHub account), "Where each project
+/* Making the page yours: loading a scan of your own repositories (and, optionally, content beside it), "Where each project
    runs" (a platform editor that overrides what a scan can infer), and going back to the built-in data. Pure helpers are
    exported for node. */
 (function () {
@@ -17,14 +17,10 @@
     if (!s || typeof s !== 'object' || Array.isArray(s)) return { err: 'That does not look like a seed.' };
     return { seed: s };
   }
-  // the content of a workspace that has a scan but no notes of its own: the built-in seed's shape, with none of its content
+  // the content of a page that has a scan but no notes of its own: every list empty, nothing left over from the sample
   function emptySeed(seed) {
-    var s = JSON.parse(JSON.stringify(seed || {}));
-    ['tasks', 'schedule', 'undated', 'notes', 'chains', 'completion', 'blocks', 'targets'].forEach(function (k) { s[k] = []; });
-    ['ambitions', 'aliases', 'pages', 'facts', 'platforms', 'platformsNot'].forEach(function (k) { s[k] = {}; });
-    s.throughput = { opened: [], closed: [], cycle: (seed && seed.throughput && seed.throughput.cycle) || 0 };
-    s.sounds = (s.sounds || []).map(function (x) { x.n = 0; x.median = 0; return x; });
-    s.earlier = ''; s.repoOwner = '';
+    var s = (typeof window !== 'undefined' && window.ORRERY_LOAD ? window.ORRERY_LOAD : require('./wsload.js')).emptySeed();
+    if (seed && Array.isArray(seed.tracks) && seed.tracks.length) s.tracks = JSON.parse(JSON.stringify(seed.tracks));
     return s;
   }
   var core = { parseGraph: parseGraph, parseSeed: parseSeed, emptySeed: emptySeed };
@@ -43,11 +39,13 @@
   }
   function openSheet(title, kids, onClose) {
     closeSheet();
+    onCloseNow = onClose || null;
+    document.documentElement.classList.add('setting');
     var box = el('div', { class: 'sheet ws', role: 'dialog', 'aria-modal': 'true', 'aria-label': title });
     var inn = el('div', { class: 'sheet-in ws-in' });
-    kids.forEach(function (k) { inn.appendChild(k); });
+    kids.forEach(function (k) { if (k) inn.appendChild(k); });
     box.appendChild(inn); document.body.appendChild(box); sheet = box;
-    box.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') { ev.preventDefault(); closeSheet(onClose); } });
+    box.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); closeSheet(onClose); } });
     box.addEventListener('mousedown', function (ev) { if (ev.target === box) closeSheet(onClose); });
     var f = box.querySelector('button, input'); if (f) f.focus();
     return box;
@@ -67,6 +65,7 @@
       err = err || (g.err && s.err ? (/graph|projects/.test(f.name) ? g.err : s.err) : '') || g.err;
     }); })).then(function () {
       if (!graph) return cb(err || 'No graph in those files. It is the graph.js that scan/build_data.py writes.');
+      if (seed && T.ws && T.ws.on()) T.ws.takeSeed(seed);
       var finalSeed = seed || emptySeed(SEED);
       if (owner) finalSeed.repoOwner = owner;
       try { localStorage.setItem('tracker.userdata', JSON.stringify({ graph: graph, seed: finalSeed, at: new Date().toISOString(), files: names })); }
@@ -76,35 +75,36 @@
     });
   };
 
-  // ------------------------------------------------------------------ the first-run sheet
-  function welcome() {
-    var g = null, s = null, msg = el('p', { class: 'ws-msg', role: 'status' });
+  // ------------------------------------------------------------------ a scan of your own repositories
+  // For people who write code. The scanner runs on a computer with git and Python; the page only reads what it wrote.
+  T.openScan = function () {
+    var msg = el('p', { class: 'ws-msg', role: 'status' });
     var gIn = el('input', { type: 'file', accept: '.js,.json,application/json', multiple: true, 'aria-label': 'Your graph.js, and optionally your seed.json' });
     var owner = el('input', { type: 'text', class: 'ws-text', placeholder: 'your-github-name', 'aria-label': 'Your GitHub account name', value: T.repoOwner() });
     var go = el('button', { class: 'ws-btn ws-main', type: 'button', on: { click: function () {
       if (!gIn.files.length) { msg.textContent = 'Choose your graph.js first.'; return; }
-      msg.textContent = 'Reading…';
+      msg.textContent = 'Reading\u2026';
       T.userDataLoad(gIn.files, owner.value.trim().replace(/[^A-Za-z0-9-]/g, ''), function (e) { if (e) msg.textContent = e; });
-    } } }, 'Use my workspace');
+    } } }, 'Use this scan');
     var step = function (n, head, body) { return el('li', null, el('b', null, head), body); };
     var code = function (t) { return el('code', { class: 'ws-code' }, t); };
-    openSheet('Welcome to Orrery', [
-      el('h2', null, 'This is a sample workspace'),
-      el('p', null, 'Every name here is made up; the numbers and shapes are real. Orrery shows your own repos, tasks and notes the same way, and it does it all in this browser: nothing is uploaded, and nothing phones home. Load yours in a few minutes, no rebuild needed.'),
-      el('h3', null, 'Bring your own'),
+    openSheet('Add a scan of your repositories', [
+      el('h2', null, 'Add a scan of your repositories'),
+      el('p', null, 'If you write code, a scan gives the ring its ribbons: commits by day and hour, languages, libraries, pull requests, and who made them. It is made on your computer with git alone, and read here. Nothing is uploaded.'),
       el('ol', { class: 'ws-steps' },
-        step(1, 'Scan your repos', el('span', null, ' with git alone, no token: ', code('python3 scan/scan.py cache scan.json owner/repo owner/repo'), ' then ', code('python3 scan/prs.py cache scan.json prs.json'), ' then ', code('python3 scan/build_data.py scan.json prs.json graph.js'), '. Set ', code('ORRERY_ME'), ' to your name or email so your commits count as yours.')),
-        step(2, 'Your notes and tasks (optional)', el('span', null, ' start empty, or turn a seed.js into JSON with ', code('node scan/tojson.js seed.js > seed.json'), '.')),
-        step(3, 'Load them here', el('span', null, ' graph.js, and seed.json if you have one. They stay in this browser until you choose “Back to the built-in data” in Settings.'))),
+        step(1, 'Get the scanner', el('span', null, ' from the ', code('web/scan'), ' folder of Orrery\u2019s source. It needs git and Python 3.')),
+        step(2, 'Scan', el('span', null, ' with your name in ', code('ORRERY_ME'), ': ', code('python3 scan/scan.py cache scan.json owner/repo owner/repo'), ' then ', code('python3 scan/prs.py cache scan.json prs.json'), ' then ', code('python3 scan/build_data.py scan.json prs.json graph.js'), '.')),
+        step(3, 'Bring it here', el('span', null, ' as graph.js. To have it on every device, put the same data in your workspace repository as ', code('scan/constellation.json'), '.'))),
       el('div', { class: 'ws-form' },
-        el('label', { class: 'ws-l' }, 'Your files', gIn),
+        el('label', { class: 'ws-l' }, 'The file', gIn),
         el('label', { class: 'ws-l' }, 'Your GitHub name, for links', owner),
-        el('div', { class: 'ws-row' }, go, el('button', { class: 'ws-btn', type: 'button', on: { click: function () { T.store.set('welcomeSeen', true); closeSheet(); } } }, 'Keep exploring the sample'))),
-      msg,
-      el('p', { class: 'cap' }, 'Reopen this from Settings > Data > Load my workspace.')
-    ], function () { T.store.set('welcomeSeen', true); });
-  }
-  T.openWelcome = welcome;
+        el('div', { class: 'ws-row' }, go, el('button', { class: 'ws-btn', type: 'button', on: { click: function () { closeSheet(); } } }, 'Not now'))),
+      msg
+    ]);
+  };
+  T.dialog = openSheet;
+  T.closeDialog = function () { closeSheet(onCloseNow); };
+  var onCloseNow = null;
 
   // ------------------------------------------------------------------ where each project runs
   T.openRunsOn = function () {
@@ -132,14 +132,11 @@
     var done = function () { closeSheet(function () { if (dirty) { T.toast('Saved. Redrawing the ring.'); setTimeout(function () { location.reload(); }, 400); } }); };
     openSheet('Where each project runs', [
       el('h2', null, 'Where each project runs'),
-      el('p', null, 'Orrery reads this from what each repo is built with. A scan cannot see everything: a Kotlin-free repo that still ships to an Android phone, a tool for one device. Tick what is true. “read” marks what the scan found; “yours” is what you added or kept. Your choice wins over the scan and is kept in this browser.'),
+      el('p', null, 'Orrery reads this from what each repo is built with, where there is a scan. A scan cannot see everything. Tick what is true. “read” marks what the scan found; “yours” is what you added or kept. Your choice wins over the scan and is kept in this browser.'),
       list,
       el('div', { class: 'ws-row' }, el('button', { class: 'ws-btn ws-main', type: 'button', on: { click: done } }, 'Done'),
         el('button', { class: 'ws-btn', type: 'button', on: { click: function () { set = {}; T.store.set('platforms', set); dirty = true; paint(); } } }, 'Back to what the scan read'))
     ], function () { if (dirty) setTimeout(function () { location.reload(); }, 200); });
   };
 
-  T.initWorkspace = function () {
-    if (BUILD.sample && !T.userDataActive() && !T.store.get('welcomeSeen', false) && !T.isVisitor()) setTimeout(welcome, 600);
-  };
 })();
