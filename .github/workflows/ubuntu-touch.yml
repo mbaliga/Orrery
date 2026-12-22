@@ -5,7 +5,7 @@ name: Ubuntu Touch
 
 on:
   push:
-    paths: ['ubuntu-touch/**', 'native/check.js', 'web/src/shell.js', 'web/src/style.css', '.github/workflows/ubuntu-touch.yml']
+    paths: ['ubuntu-touch/**', 'native/check.js', 'web/src/shell.js', '.github/workflows/ubuntu-touch.yml']
   workflow_dispatch:
 
 permissions:
