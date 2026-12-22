@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>com.asoc.orrery</id>
+  <name>Orrery</name>
+  <summary>Your tasks, notes and dates on one page</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>Apache-2.0</project_license>
+  <developer id="com.asoc"><name>A System of Cells</name></developer>
+  <description>
+    <p>Orrery shows what you mean to do as a board, a day, a year and a long view. It starts empty, works without an account and keeps everything on this computer.</p>
+    <p>If you want, connect a git repository you own on GitHub, Gitea or Forgejo. Your workspace then lives there as plain Markdown files you can read without Orrery.</p>
+  </description>
+  <launchable type="desktop-id">com.asoc.orrery.desktop</launchable>
+  <url type="homepage">https://github.com/mbaliga/Orrery</url>
+  <url type="bugtracker">https://github.com/mbaliga/Orrery/issues</url>
+  <content_rating type="oars-1.1"/>
+  <categories><category>Office</category><category>ProjectManagement</category></categories>
+</component>

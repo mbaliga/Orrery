@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Orrery
+GenericName=Work planner
+Comment=Your tasks, notes and dates on one page, in files you own
+Exec=orrery
+Icon=com.asoc.orrery
+Terminal=false
+Categories=Office;ProjectManagement;
+Keywords=tasks;notes;dates;plan;board;git;markdown;
+StartupWMClass=orrery
