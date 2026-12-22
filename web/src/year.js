@@ -503,7 +503,7 @@
     Y.W = W; Y.H = H; Y.dpr = dpr;
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     Y.cache.width = cv.width; Y.cache.height = cv.height;
-    var head = rem * 3.4, label = rem * (W < 760 ? 1.2 : 1.8), R1, lay;
+    var head = rem * 3.4, label = rem * (W < 760 ? 1.2 : 1.8), R1;
     var full = (H - head - rem * 1.2) / 2 - label, side = (W - 2 * (full + label)) / 2;
     lay = side >= rem * 26 ? 'side' : W > H * 1.15 ? 'foot' : 'under';
     // zooming the graph asks for room: the ring moves outward into the sides and its band thins (Y.expand 0..1)
