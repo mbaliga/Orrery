@@ -1338,3 +1338,7 @@ input[type=date].ws-text,input[type=datetime-local].ws-text{color-scheme:dark;mi
 #app[data-mode="stack"] .ck-b{width:2rem;height:2rem;padding:.52rem}
 #app[data-mode="stack"] .ck-b.was::after{bottom:0}
 .pd-done{display:inline-flex;align-items:center;justify-content:center;padding:0;text-align:center;line-height:1}
+/* the form's own buttons stay in reach however long the form is, above the keyboard too */
+.ws-form>.ws-row{position:sticky;bottom:0;z-index:2;margin-bottom:0;padding:1rem 0 calc(1rem + env(safe-area-inset-bottom,0px));background:linear-gradient(rgba(var(--field-rgb),0),var(--field) 32%)}
+.hud-top .sync-b{white-space:nowrap}
+#app[data-mode="stack"] .hud-top .sync-b{letter-spacing:.03em}

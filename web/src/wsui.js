@@ -70,7 +70,9 @@
     form.appendChild(m);
     form.appendChild(el('div', { class: 'ws-row' }, el('button', { class: 'ws-btn ws-main', type: 'submit' }, 'Keep'), btn('Cancel', T.closeDialog), remove ? twice('Delete', 'Press again to delete', function () { T.closeDialog(); remove(); }) : null));
     form.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' && (ev.metaKey || ev.ctrlKey)) { ev.preventDefault(); go(); } });
-    T.dialog(title, [el('h2', null, title), form]);
+    var wrote = false, said = 0;
+    ['input', 'change'].forEach(function (e) { form.addEventListener(e, function () { wrote = true; }); });
+    T.dialog(title, [el('h2', null, title), form]).unkept = function () { if (!wrote || Date.now() - said < 5000) return false; said = Date.now(); return true; };
     var first = form.querySelector('textarea,input'); if (first) first.focus();
   }
   function lensProject() { var e = S.lens && T.E.get(S.lens); return e && e.band === 'p' ? e.p.id : ''; }

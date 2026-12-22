@@ -45,8 +45,8 @@
     var inn = el('div', { class: 'sheet-in ws-in' });
     kids.forEach(function (k) { if (k) inn.appendChild(k); });
     box.appendChild(inn); document.body.appendChild(box); sheet = box;
-    box.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); closeSheet(onClose); } });
-    box.addEventListener('mousedown', function (ev) { if (ev.target === box) closeSheet(onClose); });
+    box.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); T.leaveDialog(); } });
+    box.addEventListener('mousedown', function (ev) { if (ev.target === box) T.leaveDialog(); });
     var f = box.querySelector('button, input'); if (f) f.focus();
     return box;
   }
@@ -104,6 +104,8 @@
   };
   T.dialog = openSheet;
   T.closeDialog = function () { closeSheet(onCloseNow); };
+  // back, Escape or a press beside it: a form with something typed in it says so once before it goes
+  T.leaveDialog = function () { if (sheet && sheet.unkept && sheet.unkept()) { T.toast('What you wrote is not kept yet. Once more leaves it.'); return; } T.closeDialog(); };
   var onCloseNow = null;
 
   // ------------------------------------------------------------------ where each project runs

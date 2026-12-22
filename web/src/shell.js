@@ -40,7 +40,7 @@
   function top() {
     if (T.$('.pop')) return T.closePop;
     if (vis('#noteTools') || vis('#noteNew')) return T.closeNoteUi;
-    if (T.sheetOpen && T.sheetOpen()) return T.closeDialog;
+    if (T.sheetOpen && T.sheetOpen()) return T.leaveDialog;
     if (vis('#blueprint')) return function () { T.$('#blueprint').hidden = true; };
     if (T.settingsOpen && T.settingsOpen()) return T.closeSettings;
     if (T.askOpen && T.askOpen()) return T.closeAsk;
