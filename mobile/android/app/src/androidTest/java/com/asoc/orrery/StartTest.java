@@ -83,6 +83,22 @@ public class StartTest {
         }
     }
 
+    private static void fontScale(String v) throws Exception {
+        InstrumentationRegistry.getInstrumentation().getUiAutomation().executeShellCommand("settings put system font_scale " + v).close();
+        SystemClock.sleep(1500);
+    }
+
+    @Test
+    public void thePageFollowsThePhonesTextSize() throws Exception {
+        fontScale("1.5");
+        try (ActivityScenario<MainActivity> s = ActivityScenario.launch(MainActivity.class)) {
+            until(s, "the page takes the phone's size", "Math.abs(T.ui.text - 1.5) < 0.01");
+            until(s, "no width is lost", "document.documentElement.scrollWidth - window.innerWidth <= 1");
+        } finally {
+            fontScale("1.0");
+        }
+    }
+
     @Test
     public void secretsAreSealedByNameAndForgotten() throws Exception {
         Context c = InstrumentationRegistry.getInstrumentation().getTargetContext();
