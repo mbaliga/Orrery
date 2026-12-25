@@ -10,4 +10,12 @@ ok(/^---\ntitle: "A thought 'quoted'"/.test(md2) && /desk: \{ x: 10.1, y: 20.0 \
 const z = B.zip([{ name: 'Orrery/a b.md', text: 'héllo' }, { name: 'Orrery/c.md', text: 'x'.repeat(5000) }]); fs.writeFileSync('/tmp/bt.zip', z);
 const t = execSync("python3 -c \"import zipfile;z=zipfile.ZipFile('/tmp/bt.zip');print(z.testzip());print(z.namelist());print(z.read('Orrery/a b.md').decode())\"").toString(); console.log(t.trim().split('\n').map(x => ' ' + x).join('\n'));
 ok(/^None/.test(t) && /héllo/.test(t) && /Orrery\/c.md/.test(t), 'the zip is valid, checksums pass, UTF-8 names and text intact');
-process.exit(fail ? 1 : 0);
+// read back: our own zip, one made by another tool with compression, and things that are not zips
+execSync("python3 -c \"import zipfile;z=zipfile.ZipFile('/tmp/bt2.zip','w',zipfile.ZIP_DEFLATED);z.writestr('w/tasks/a.md','héllo '*200);z.writestr('w/empty/','')\"");
+(async () => {
+  const a = await B.unzip(z), b = await B.unzip(fs.readFileSync('/tmp/bt2.zip'));
+  ok(a.length === 2 && a[0].name === 'Orrery/a b.md' && a[0].text === 'héllo' && a[1].text.length === 5000, 'our zip reads back');
+  ok(b.length === 1 && b[0].name === 'w/tasks/a.md' && b[0].text === 'héllo '.repeat(200), 'a compressed zip from another tool reads too');
+  const no = await B.unzip(new TextEncoder().encode('not a zip at all, sorry')).then(() => 0, e => e.message); ok(/not a zip/.test(no), 'anything else is refused in words');
+  process.exit(fail ? 1 : 0);
+})();

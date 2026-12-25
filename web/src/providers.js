@@ -107,6 +107,12 @@
       if (!MEM.aes) { T.toast(P[id].name + ' key held for this session only. Set a passphrase to keep it, encrypted, on this device.'); T.emit('llm'); return Promise.resolve(); }
       return enc(MEM.aes, key).then(function (c) { V.keys[id] = c; saveV(); T.toast(P[id].name + ' key kept, encrypted.'); T.emit('llm'); });
     },
+    // any other secret under the same passphrase (the git token): held for the session, and kept only as ciphertext
+    keep: function (name, secret) { MEM.keys[name] = secret; if (!MEM.aes) return Promise.resolve(false); return enc(MEM.aes, secret).then(function (c) { V.keys[name] = c; saveV(); return true; }); },
+    recall: function (name) { return MEM.keys[name] || null; },
+    drop: function (name) { delete MEM.keys[name]; delete V.keys[name]; saveV(); },
+    unlocked: function () { return !!MEM.aes; },
+    kept: function () { return !!V.check; },
     forget: function (id) { delete MEM.keys[id]; delete V.keys[id]; saveV(); T.emit('llm'); },
     forgetAll: function () { MEM = { pass: null, aes: null, keys: {} }; V = { salt: null, check: null, keys: {} }; saveV(); T.emit('llm'); },
     // a test: list the models the key can see

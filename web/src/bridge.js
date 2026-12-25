@@ -55,7 +55,31 @@
     var csz = cen.reduce(function (a, x) { return a + x.length; }, 0), end = Uint8Array.from([0x50, 0x4b, 5, 6, 0, 0, 0, 0].concat(u16(files.length), u16(files.length), u32(csz), u32(off), u16(0)));
     var all = out.concat(cen, [end]), tot = all.reduce(function (a, x) { return a + x.length; }, 0), res = new Uint8Array(tot), p = 0; all.forEach(function (x) { res.set(x, p); p += x.length; }); return res;
   }
-  var API = { parseMd: parseMd, canvasText: canvasText, noteToMd: noteToMd, zip: zip, crc32: crc32, slug: slug };
+  // the same file read back, and one another tool made: stored entries, and deflated ones where the platform can inflate them
+  function unzip(b) {
+    b = b instanceof Uint8Array ? b : new Uint8Array(b);
+    var v = new DataView(b.buffer, b.byteOffset, b.byteLength), end = -1, i, jobs = [], dec = new TextDecoder();
+    for (i = b.length - 22; i >= 0 && i > b.length - 66000; i--) if (v.getUint32(i, true) === 0x06054b50) { end = i; break; }
+    if (end < 0) return Promise.reject(new Error('That is not a zip file.'));
+    var n = v.getUint16(end + 10, true), p = v.getUint32(end + 16, true);
+    for (i = 0; i < n; i++) {
+      if (p + 46 > b.length || v.getUint32(p, true) !== 0x02014b50) return Promise.reject(new Error('That zip file is damaged.'));
+      var how = v.getUint16(p + 10, true), size = v.getUint32(p + 20, true), nl = v.getUint16(p + 28, true), xl = v.getUint16(p + 30, true), cl = v.getUint16(p + 32, true), at = v.getUint32(p + 42, true), name = dec.decode(b.subarray(p + 46, p + 46 + nl));
+      p += 46 + nl + xl + cl;
+      if (/\/$/.test(name) || /(^|\/)(\.\.|__MACOSX)(\/|$)/.test(name)) continue;
+      if (at + 30 > b.length) return Promise.reject(new Error('That zip file is damaged.'));
+      var s = at + 30 + v.getUint16(at + 26, true) + v.getUint16(at + 28, true), data = b.subarray(s, s + size);
+      jobs.push(one(name, how, data));
+    }
+    function one(name, how, data) {
+      if (how === 0) return Promise.resolve({ name: name, text: dec.decode(data) });
+      if (how !== 8 || typeof DecompressionStream === 'undefined') return Promise.reject(new Error('That zip is packed in a way this device cannot open. Make it without compression.'));
+      return new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer().then(function (x) { return { name: name, text: dec.decode(new Uint8Array(x)) }; });
+    }
+    return Promise.all(jobs);
+  }
+  root.ORRERY_ZIP = { zip: zip, unzip: unzip };
+  var API = { unzip: unzip, parseMd: parseMd, canvasText: canvasText, noteToMd: noteToMd, zip: zip, crc32: crc32, slug: slug };
   if (typeof module !== 'undefined' && module.exports) { module.exports = API; return; }
 
   // ---------------------------------------------------------------- the page
@@ -81,7 +105,7 @@
     }
   };
   T.vaultForget = function () { VAULT = { name: '', notes: [], at: null, tasks: 0, cut: 0 }; T.store.set('vault', VAULT); T.emit('vault'); };
-  function download(name, data, type) { var a = el('a', { href: URL.createObjectURL(new Blob([data], { type: type })), download: name }); document.body.appendChild(a); a.click(); a.remove(); }
+  function download(name, data, type) { T.saveFile(name, data, type); }
   // every note as a file a vault reads, in one zip; the names it is tied to become [[wikilinks]]
   T.vaultExport = function () {
     var used = {}, files = (T.notes || []).map(function (n) {
@@ -114,8 +138,8 @@
   T.handoffPrompt = function (h) { return 'Task: ' + h.task.title + (h.task.note ? '\n' + h.task.note : '') + (h.task.why ? '\nWhy: ' + h.task.why : '') + '\nProject: ' + h.project.name + (h.project.repo ? ' (' + h.project.repo + ')' : '') + (h.context.notes.length ? '\n\nNotes tied to it:\n' + h.context.notes.map(function (n) { return '- ' + n.text; }).join('\n') : '') + (h.context.files.length ? '\n\nFiles earlier sessions kept returning to:\n' + h.context.files.map(function (f) { return '- ' + f; }).join('\n') : '') + '\n\n' + h.ask; };
   T.handoffSave = function (taskId) { var h = T.handoff(taskId); if (!h) return false; download('handoff-' + taskId + '.json', JSON.stringify(h, null, 1), 'application/json'); if (navigator.clipboard) navigator.clipboard.writeText(T.handoffPrompt(h)).then(function () { T.toast('Handoff saved, and the prompt copied.'); }, function () { T.toast('Handoff saved.'); }); else T.toast('Handoff saved.'); return true; };
   // ---------------------------------------------------------------- voice out
-  var VOICE = T.store.get('voice', { out: false });
-  T.voice = { out: function () { return !!VOICE.out; }, setOut: function (v) { VOICE.out = !!v; T.store.set('voice', VOICE); if (!v && root.speechSynthesis) root.speechSynthesis.cancel(); },
+  var VOICE = T.store.get('voiceOut', { out: false });
+  T.voice = { out: function () { return !!VOICE.out; }, setOut: function (v) { VOICE.out = !!v; T.store.set('voiceOut', VOICE); if (!v && root.speechSynthesis) root.speechSynthesis.cancel(); },
     speak: function (text) { if (!VOICE.out || !root.speechSynthesis || !text) return; try { root.speechSynthesis.cancel(); var u = new root.SpeechSynthesisUtterance(String(text).replace(/\[[^\]]+\]/g, '').slice(0, 600)); u.rate = 1.02; root.speechSynthesis.speak(u); } catch (e) {} } };
   T.initBridge = function () { T.on('notes', function () { if (BL.length) tie(); }); };
 })(typeof window !== 'undefined' ? window : this);

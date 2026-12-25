@@ -1,0 +1,46 @@
+name: Web (tests)
+
+# The gate of web/HANDOFF.md, in one place: the pure tests in node, then the page as it ships in a real browser, at a phone's, a
+# desk's and an ultrawide's size. No secrets. The screenshots every test takes are kept with the run for a week.
+
+on:
+  push:
+    branches: [main]
+    paths: ['web/**', '.github/workflows/web.yml']
+  pull_request:
+    paths: ['web/**', '.github/workflows/web.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: web-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Fonts and the test browser
+        run: |
+          (cd web/fonts && npm install --no-audit --no-fund --no-package-lock)
+          mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw" && npm init -y >/dev/null && npm install --no-audit --no-fund playwright@1.66.1
+          npx playwright install --with-deps chromium
+      - name: Build the page
+        run: cd web && ORRERY_FONTS=required python3 build.py
+      - name: Run the gate
+        run: cd web && NODE_PATH="$RUNNER_TEMP/pw/node_modules" tests/run.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: page-and-shots
+          path: |
+            web/dist/index.html
+            web/shots/*.png
+          retention-days: 7

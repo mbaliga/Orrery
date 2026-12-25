@@ -1,16 +1,10 @@
 {
-  "name": "fonts",
-  "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
-  "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
-  },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
+  "name": "orrery-fonts",
+  "private": true,
+  "description": "The two typefaces the page carries inside it, both under the SIL Open Font License 1.1",
+  "license": "OFL-1.1",
   "dependencies": {
-    "@fontsource-variable/archivo": "^5.3.0",
-    "@fontsource-variable/jetbrains-mono": "^5.3.0"
+    "@fontsource-variable/archivo": "5.3.1",
+    "@fontsource-variable/jetbrains-mono": "5.3.1"
   }
 }

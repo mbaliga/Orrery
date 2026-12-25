@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Nothing goes to a cloud backup: Orrery says your work stays on the device, so it does. Moving to a new phone by cable
+     or by hand carries the workspace over, without the token, whose key cannot leave the old one. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="root" />
+        <exclude domain="file" />
+        <exclude domain="database" />
+        <exclude domain="sharedpref" />
+        <exclude domain="external" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="sharedpref" path="orrery_secrets.xml" />
+    </device-transfer>
+</data-extraction-rules>

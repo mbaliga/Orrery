@@ -26,10 +26,15 @@ ok(R.kinds.cache_read > R.kinds.out * 0.3, 'cache reads are counted');
 // Sonnet counterfactual: same tokens on sonnet weigh 1/5
 const S2 = U.analyse([L.join('\n').replace(/fable-5-1/g, 'sonnet-5-5')]);
 ok(Math.abs(U.report(S2, {}).units * 5 / R.units - 1) < 0.01, 'the same thread on Sonnet weighs a fifth');
-// the real session transcript
-for (const f of fs.readdirSync('/root/.claude/projects/-home-claude').filter(x => x.endsWith('.jsonl'))) {
-  const r = U.analyse([fs.readFileSync('/root/.claude/projects/-home-claude/' + f, 'utf8')]); const k = Object.keys(r);
-  ok(k.length > 0, 'real transcript read: ' + k.length + ' session(s), ' + k.map(x => r[x].turns + ' requests, ' + Math.round(r[x].units) + ' units, peak ' + r[x].peak).join('; '));
+// a transcript read from disk through the collector: the same totals, and none of its words. Point ORRERY_TRANSCRIPTS at a
+// folder of your own (~/.claude/projects/<project>) to read those too.
+const os = require('os'), path = require('path'), tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'orrery-')); fs.writeFileSync(path.join(tmp, 's.jsonl'), L.join('\n'));
+const slim = require('child_process').execFileSync('node', [path.join(__dirname, 'usage-collect.js'), tmp], { maxBuffer: 1 << 28 }).toString();
+ok(Math.abs(U.report(U.analyse([slim]), {}).units / R.units - 1) < 0.01, 'the collector keeps the totals'); ok(!/xxxxxxxxxx/.test(slim), 'and none of what a tool returned');
+const own = process.env.ORRERY_TRANSCRIPTS;
+if (own) for (const f of fs.readdirSync(own).filter(x => x.endsWith('.jsonl'))) {
+  const r = U.analyse([fs.readFileSync(path.join(own, f), 'utf8')]); const k = Object.keys(r);
+  ok(k.length > 0, 'transcript read: ' + k.length + ' session(s), ' + k.map(x => r[x].turns + ' requests, ' + Math.round(r[x].units) + ' units, peak ' + r[x].peak).join('; '));
 }
 // claude.ai export
 const chats = JSON.stringify([{ uuid: 'c1', name: 'a long chat', chat_messages: Array.from({ length: 60 }, (_, i) => ({ sender: i % 2 ? 'assistant' : 'human', text: 'word '.repeat(i % 2 ? 900 : 200), created_at: '2026-10-21T10:' + String(i % 60).padStart(2, '0') + ':00Z' })) }]);

@@ -1,0 +1,21 @@
+{
+  "appId": "com.asoc.orrery",
+  "appName": "Orrery",
+  "webDir": "www",
+  "backgroundColor": "#000000",
+  "loggingBehavior": "debug",
+  "server": {
+    "androidScheme": "https"
+  },
+  "ios": {
+    "contentInset": "never",
+    "scrollEnabled": true
+  },
+  "plugins": {
+    "SystemBars": {
+      "style": "DARK",
+      "insetsHandling": "css",
+      "initialViewportFitValueHint": "cover"
+    }
+  }
+}

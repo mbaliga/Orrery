@@ -28,15 +28,19 @@
 
   // ---------------------------------------------------------------- the record, by day
   var daily = {}, maxDay = 1;
-  G.days.forEach(function (r) { var you = r[1], ag = r[2] + r[3] + r[4]; daily[r[0]] = { you: you, ag: ag }; maxDay = Math.max(maxDay, you + ag); });
+  if (!T.noScan) G.days.forEach(function (r) { var you = r[1], ag = r[2] + r[3] + r[4]; daily[r[0]] = { you: you, ag: ag }; maxDay = Math.max(maxDay, you + ag); });
   var recFrom = G.days[0][0], recTo = G.days[G.days.length - 1][0];
   // what is dated, by day: the schedule ahead, and what already shipped
   var RANK = { hard: 4, plan: 3, send: 2, done: 1 };
   var dated = {};
   function addDated(k, it) { (dated[k] = dated[k] || []).push(it); }
+  function readDated() {
+  Object.keys(dated).forEach(function (k) { delete dated[k]; });
   SEED.schedule.forEach(function (s) { addDated(dkey(new Date(s.at)), { kind: s.hard ? 'hard' : s.minor ? 'send' : 'plan', s: s, title: s.title, ps: [s.p] }); });
-  (SEED.tasks || []).forEach(function (t) { if (t.status === 'done' && t.at && t.real) addDated(t.at.slice(0, 10), { kind: 'done', s: t, title: t.title, ps: [t.p].concat(t.also || []) }); });
+  ((T.ws && T.ws.on() ? T.tasks : SEED.tasks) || []).forEach(function (t) { if (t.status === 'done' && t.at && t.real) addDated(dkey(new Date(t.at)), { kind: 'done', s: t, title: t.title, ps: [t.p].concat(t.also || []) }); });
   Object.keys(dated).forEach(function (k) { dated[k].sort(function (a, b) { return RANK[b.kind] - RANK[a.kind]; }); });
+  }
+  readDated();
   // the publishing pulse: posts on set days through the sprint
   var pulse = {};
   (function () {
@@ -300,7 +304,7 @@
           if (rt < 2.2) { c.fillStyle = rgba(rec.ag ? CYAN : RAD, 0.8 * dim); c.beginPath(); c.arc(x, y, rt, 0, TAU); c.fill(); }
           else if (!rec.ag) T.cell(c, x, y, rt, 'd' + k, { fill: rgba(RAD, 0.95 * dim), wob: 0.13 });
           else T.cell(c, x, y, rt, 'd' + k, { fill: rgba(CYAN, 0.72 * dim), wob: 0.13, nucleus: ry ? { r: Math.min(ry, rt * 0.82) / rt, fill: rgba(RAD, 0.95 * dim) } : null });
-        } else if (rec) {
+        } else if (rec || (T.noScan && !future)) {
           c.fillStyle = rgba(INK, 0.26 * dim); c.beginPath(); c.arc(x, y, 1, 0, TAU); c.fill();
         } else if (!future) {
           c.strokeStyle = rgba(INK, (on && lit ? 0.5 : 0.2) * (on ? 1 : 0.6)); c.lineWidth = 1; c.beginPath(); c.arc(x, y, Math.max(1.4, maxR * 0.16), 0, TAU); c.stroke();
@@ -499,7 +503,7 @@
     Y.W = W; Y.H = H; Y.dpr = dpr;
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     Y.cache.width = cv.width; Y.cache.height = cv.height;
-    var head = rem * 3.4, label = rem * (W < 760 ? 1.2 : 1.8), R1, lay;
+    var head = rem * 3.4, label = rem * (W < 760 ? 1.2 : 1.8), R1;
     var full = (H - head - rem * 1.2) / 2 - label, side = (W - 2 * (full + label)) / 2;
     lay = side >= rem * 26 ? 'side' : W > H * 1.15 ? 'foot' : 'under';
     // zooming the graph asks for room: the ring moves outward into the sides and its band thins (Y.expand 0..1)
@@ -540,15 +544,15 @@
     if (!h) {
       k = 'The year';
       t = '';
-      s = 'Point at a project in the middle to see the weeks it moved, or at a day to see that week’s projects.';
+      s = T.noScan ? 'Every day of the year around the circle, today at the top. Tap a day to see what is on it.' : 'Point at a project in the middle to see the weeks it moved, or at a day to see that week’s projects.';
     } else if (h.kind === 'day') {
       var d = fromKey(h.k), rec = daily[h.k], its = dated[h.k] || [], todayK = dkey(new Date());
       k = T.DAY[d.getDay()] + (h.k === todayK ? ', today' : '');
       t = d.getDate() + ' ' + T.MONL[d.getMonth()] + ' ' + d.getFullYear();
       var bits = [];
       if (rec) bits.push(rec.you + rec.ag ? T.plural(rec.you + rec.ag, 'commit') + ': ' + rec.you + ' yours, ' + rec.ag + ' by agents' : 'no commits');
-      else if (h.k < recFrom) bits.push('before the daily record, which starts ' + T.dm(fromKey(recFrom)));
-      else if (h.k <= todayK) bits.push('not in the scan yet, which ends ' + T.dm(fromKey(recTo)));
+      else if (h.k < recFrom && !T.noScan) bits.push('before the daily record, which starts ' + T.dm(fromKey(recFrom)));
+      else if (h.k <= todayK && !T.noScan) bits.push('not in the scan yet, which ends ' + T.dm(fromKey(recTo)));
       if (pulse[h.k]) bits.push('a post goes out');
       its.forEach(function (it) {
         var gk = it.kind !== 'done' ? gatesOpen(it.s) : 0;
@@ -557,7 +561,7 @@
       });
       var lit = Y.lit, ps = lit ? Array.from(lit.nodes).filter(function (id) { return id.indexOf('p:') === 0; }).map(function (id) { return E.get(id).name; }) : [];
       if (ps.length) bits.push('That week: ' + T.list(ps, 6));
-      s = bits.join('\n');
+      s = bits.join('\n') || (T.noScan ? 'Nothing is dated here.' : '');
     } else if (h.id.indexOf('q:') === 0) {
       var qn = Y.byId[h.id], q = qn && qn.q;
       if (!q) return;
@@ -573,7 +577,7 @@
       if (e.band === 'p') {
         var ws = weeksOf(e.p.id), best = null, bn = 0;
         ws.forEach(function (w) { var n = weekTotal(e.p.id, w); if (n > bn) { bn = n; best = w; } });
-        s = e.p.src === 'scan' ? T.int(e.p.commits) + ' commits since May, in ' + T.plural(ws.length, 'week') + (best ? '. Busiest: the week of ' + T.dm(fromKey(best)) + ', ' + bn + '.' : '.') : 'From notes, not scanned yet.';
+        s = e.p.src === 'scan' ? T.int(e.p.commits) + ' commits since ' + T.since + ', in ' + T.plural(ws.length, 'week') + (best ? '. Busiest: the week of ' + T.dm(fromKey(best)) + ', ' + bn + '.' : '.') : T.noScan ? T.plural(T.tasks.filter(function (x) { return x.p === e.p.id && x.status !== 'done'; }).length, 'open task') + '.' : 'From notes, not scanned yet.';
         var up = Object.keys(dated).filter(function (dk) { return dk >= dkey(new Date()) && dated[dk].some(function (it) { return it.ps.indexOf(e.p.id) >= 0 && it.kind !== 'done'; }); }).sort();
         if (up.length) s += '\nNext dated: ' + dated[up[0]].filter(function (it) { return it.ps.indexOf(e.p.id) >= 0; })[0].title + ', ' + T.dm(fromKey(up[0])) + '.';
       } else s = dsc.sub + '. Their weeks are lit around the year.';
@@ -600,6 +604,13 @@
       runEl.appendChild(runHead); runEl.appendChild(runHost);
       var chips = el('span', { class: 'yf-run-g' }); runHead.appendChild(chips); T.renderGanttGroups(chips);
     } else T.renderGanttGroups(T.$('.yf-run-g', runHead));
+    // a phone has no width for bars beside their names: there the names are what counts
+    var narrow = lay === 'under' && Y.W < 700; T.$('.yf-run-g', runHead).hidden = narrow; runHead.firstChild.textContent = narrow ? 'Ahead' : 'Runways';
+    if (narrow) {
+      T.clear(runHost); var ahead = T.plan().runways.slice(0, 12), ul = el('ul', { class: 'rows' }); runHost.appendChild(ahead.length ? ul : el('p', { class: 'yf-s' }, 'Nothing dated ahead.'));
+      ahead.forEach(function (r) { ul.appendChild(el('li', null, el('button', { class: 'row', type: 'button', on: { click: function (ev) { T.openTask(r.id, ev.currentTarget); } } }, el('span', { class: 'row-t' }, r.s.title, el('span', { class: 'row-s' }, r.fits ? (r.slots ? T.plural(r.slots, 'slot') + ' to do before it' : 'nothing open before it') : 'more to do than there is time for')), el('span', { class: 'row-r' }, T.dm(r.at))))); });
+      return;
+    }
     var h = lay === 'side' ? Math.max(200, runEl.clientHeight - runHead.offsetHeight - keyEl.offsetHeight - Y.rem * 2.2) : null;
     T.renderRunways(runHost, { compact: compact, rows: lay === 'side' ? 60 : lay === 'foot' ? 9 : 12, height: h,
       onDay: function (k) { Y.hover = k ? { kind: 'day', k: k } : null; setLit(); kick(); } });
@@ -617,7 +628,7 @@
      ['<rect x="-7" y="-3" width="14" height="6" rx="1.5" fill="rgba(236,232,228,.78)"/>', 'a slot of your work on the runway'],
      ['<rect x="-7" y="-3" width="14" height="6" rx="1.5" fill="rgba(53,224,255,.6)"/>', 'briefing or reviewing an agent'],
      ['<rect x="-7" y="-3" width="14" height="6" rx="1.5" fill="rgba(165,147,255,.15)" stroke="rgb(165,147,255)" stroke-dasharray="2 2"/>', 'past the date at this capacity']
-    ].forEach(function (k) { var s = svg(k[0]); s.appendChild(document.createTextNode(k[1])); keyEl.appendChild(s); });
+    ].slice(T.noScan ? 2 : 0).forEach(function (k) { var s = svg(k[0]); s.appendChild(document.createTextNode(k[1])); keyEl.appendChild(s); });
   }
 
   // ---------------------------------------------------------------- pointing
@@ -723,6 +734,7 @@
     leftEl = el('div', { class: 'yf-l' }, cardEl, sprintEl); sideEl = el('div', { class: 'yf-r' }, runEl, legendEl, keyEl);
     rangeEl = T.$('#yearR');
     T.$('#yearF').appendChild(leftEl); T.$('#yearF').appendChild(sideEl);
+    ['dates', 'tasks'].forEach(function (ev) { T.on(ev, function () { readDated(); Y.cacheKey = ''; if (Y.open) kick(); }); });
     T.on('plan', function () { if (Y.open) { paintPlan(); kick(); } });
     T.on('notes', function () { Y.nodes = []; if (Y.open) { buildGraph(); setLit(); kick(); } });
     T.on('look', function () { Y.nodes = []; if (Y.open) { buildGraph(); setLit(); kick(); } });

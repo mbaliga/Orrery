@@ -9,6 +9,7 @@
   'use strict';
   var T = window.T, G = T.G, S = T.S, SEED = T.SEED, el = T.el;
   var DAY = 864e5, H = 16 * 7;
+  function whoName(id) { var e = T.E.get('a:' + id); return e ? e.name : id; }
   function dkey(d) { d = new Date(d); return d.getFullYear() + '-' + T.pad(d.getMonth() + 1) + '-' + T.pad(d.getDate()); }
   function fromKey(k) { var p = k.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
   function addDays(k, n) { var d = fromKey(k); return dkey(new Date(d.getFullYear(), d.getMonth(), d.getDate() + n)); }
@@ -26,17 +27,19 @@
   }
   // the day starts where your quietest three hours between 03:00 and 11:00 end
   function derivedStart() {
+    if (T.noScan) return 4;   // no record to read it from: late nights still belong to the day before
     var h = G.hours_ist || [], best = 9, bn = 1e9;
     for (var s = 3; s <= 9; s++) { var n = (h[s] || 0) + (h[s + 1] || 0) + (h[s + 2] || 0); if (n < bn) { bn = n; best = s + 3; } }
     return best;
   }
   // the nine hours that hold most of your commits, allowed to wrap past midnight
   function derivedWindow() {
+    if (T.noScan) return [9, 18];
     var h = G.hours_ist || [], best = 20, bn = -1;
     for (var s = 0; s < 24; s++) { var n = 0; for (var i = 0; i < 9; i++) n += h[(s + i) % 24] || 0; if (n > bn) { bn = n; best = s; } }
     return [best, (best + 9) % 24];
   }
-  var DEF = { slotMin: 50, cap: derivedCap(), dayStart: derivedStart(), window: derivedWindow(), fixed: [], capSource: 'commits' };
+  var DEF = { slotMin: 50, cap: derivedCap(), dayStart: derivedStart(), window: derivedWindow(), fixed: [], capSource: T.noScan ? 'default' : 'commits' };
   var savedR = T.store.get('routine', null) || {};
   var R = T.routine = {};
   Object.keys(DEF).forEach(function (k) { R[k] = savedR[k] != null ? savedR[k] : DEF[k]; });
@@ -71,7 +74,7 @@
   // ---------------------------------------------------------------- teams and sprints: the organisation's shape, when there is one
   // A team is a file in the workspace (teams/<id>.md: name, members, projects); a sprint is another (sprints/<id>.md: name,
   // from, to, team). With neither, a project's group stands in for its team and the publishing sprint is the one sprint.
-  var TEAMS = SEED.teams || [], SPRINTS = SEED.sprints || (SEED.sprint ? [{ id: 'sprint-1', name: SEED.sprint.label.split(',')[0], from: SEED.sprint.from, to: SEED.sprint.to }] : []);
+  var TEAMS = SEED.teams || [], SPRINTS = SEED.sprints || (SEED.sprint ? [{ id: 'sprint-1', name: (SEED.sprint.label || 'Sprint').split(',')[0], from: SEED.sprint.from, to: SEED.sprint.to }] : []);
   T.TEAMS = TEAMS; T.SPRINTS = SPRINTS;
   T.teamOf = function (pid) { for (var i = 0; i < TEAMS.length; i++) if ((TEAMS[i].projects || []).indexOf(pid) >= 0) return TEAMS[i].id; var p = T.P.get(pid); return p ? 'c:' + p.cluster : 'none'; };
   T.teamName = function (id) { for (var i = 0; i < TEAMS.length; i++) if (TEAMS[i].id === id) return TEAMS[i].name; if (id && id.indexOf('c:') === 0) return (T.clusterName[id.slice(2)] || id.slice(2)) + ' (group, no team file)'; return 'No team'; };
@@ -181,7 +184,7 @@
           var n = T.node(b);
           if (!n) return;
           if (n.at && !T.taskById(b)) earliest = Math.max(earliest, dayIndexOf(n.at));               // a dated thing: not before its day
-          else { earliest = Math.max(earliest, 1); it.waits = (it.waits || []).concat([n.agent ? T.E.get('a:' + n.agent).name : 'someone']); }   // an agent has it: tomorrow at the earliest
+          else { earliest = Math.max(earliest, 1); it.waits = (it.waits || []).concat([n.agent ? whoName(n.agent) : 'someone']); }   // an agent has it: tomorrow at the earliest
         }
       });
       var left = it.size, i2 = earliest;
@@ -227,7 +230,7 @@
   // the steady posts, routine events, logged sessions and suggested breaks sit in the day too, as marks, not slots
   T.dayExtras = function (k, i) {
     var out = [], d = fromKey(k), pu = SEED.pulse;
-    if (pu && k >= pu.from && k <= pu.to && pu.days.indexOf(d.getDay()) >= 0 && pu.off.indexOf(k) < 0) out.push({ kind: 'post', title: 'LinkedIn post', at: T.pad(pu.hourIst) + ':00', p: 'chakravyuha' });
+    if (pu && k >= pu.from && k <= pu.to && pu.days.indexOf(d.getDay()) >= 0 && pu.off.indexOf(k) < 0) out.push({ kind: 'post', title: pu.title || 'Post', at: T.pad(pu.hourIst) + ':00', p: pu.p || '' });
     fixedOn(k).forEach(function (f) { out.push({ kind: 'fixed', title: f.label, at: T.pad(f.from) + ':00–' + T.pad(f.to) + ':00' }); });
     (T.sessionsOn ? T.sessionsOn(k) : []).forEach(function (s) { out.push({ kind: 'session', title: s.label, at: s.at ? T.hm(s.at) : '', session: s }); });
     if (i === 0 && T.breaksToday) T.breaksToday().forEach(function (b) { out.push({ kind: 'break', title: b.title, at: b.when, brk: b }); });
@@ -293,8 +296,8 @@
         on: { click: function (ev) { if (it.t) T.openTask(it.id, ev.currentTarget); else if (it.sched) T.openTask(it.sched.id, ev.currentTarget); } } });
       row.appendChild(el('span', { class: 'mk', html: T.planMark(it.kind, it.id) }));
       var body = el('span', { class: 'pd-b' });
-      body.appendChild(el('span', { class: 'pd-t' }, (it.kind === 'brief' ? 'Brief ' + T.E.get('a:' + it.t.agent).name + ': ' : it.kind === 'review' ? 'Review: ' : '') + it.title));
-      var sub = [T.projectName(it.p)];
+      body.appendChild(el('span', { class: 'pd-t' }, (it.kind === 'brief' ? 'Brief ' + whoName(it.t.agent) + ': ' : it.kind === 'review' ? 'Review: ' : '') + it.title));
+      var sub = it.p ? [T.projectName(it.p)] : [];
       if (part.slots !== it.size) sub.push(part.slots + ' of ' + it.size + ' slots' + (it.parts[0][0] === i ? ', starts here' : it.parts[it.parts.length - 1][0] === i ? ', finishes here' : ''));
       else if (it.size !== 1) sub.push(it.size + ' slots');
       if (it.waits) sub.push('after ' + it.waits.join(' and '));
@@ -376,7 +379,7 @@
     if (today) { var nowH = off(hourOf(Date.now())); cal.appendChild(el('i', { class: 'cal-now', style: { top: (nowH / 24 * 100) + '%' } })); }
     blocks.forEach(function (b) {
       var top = b.t0 / 24 * 100, hgt = Math.max(0.6, (b.t1 - b.t0) / 24 * 100), tall = (b.t1 - b.t0) >= 0.6;
-      var it = b.it, title = (b.kind === 'brief' && it ? 'Brief ' + T.E.get('a:' + it.t.agent).name + ': ' : b.kind === 'review' ? 'Review: ' : '') + b.title;
+      var it = b.it, title = (b.kind === 'brief' && it ? 'Brief ' + whoName(it.t.agent) + ': ' : b.kind === 'review' ? 'Review: ' : '') + b.title;
       var blk = el('div', { class: 'cal-b k-' + b.kind + (tall ? '' : ' thin') + (it && it.late && !(it.due && T.planDay(it.due) < plan.today) ? ' late' : ''), role: 'listitem', tabindex: '0', style: { top: top + '%', height: hgt + '%' },
         title: title + (b.sub ? ' — ' + b.sub : '') + (it && it.due ? ' ' + dueWord(it, plan) : ''),
         on: { click: function (ev) { if (it && it.t) T.openTask(it.id, ev.currentTarget); else if (it && it.sched) T.openTask(it.sched.id, ev.currentTarget); else if ((b.brk || b.session) && T.openBody) T.openBody(b.brk ? b.brk.region : null); },
@@ -384,7 +387,7 @@
       blk.appendChild(el('span', { class: 'mk', html: T.planMark(b.kind, it ? it.id : b.title) }));
       var body = el('span', { class: 'cal-t' }, el('b', null, title));
       var sub = [];
-      if (it) { sub.push(T.projectName(it.p)); if (b.part && b.part.slots !== it.size) sub.push(b.part.slots + ' of ' + it.size); var dw = dueWord(it, plan); if (dw) sub.push(dw); }
+      if (it) { if (it.p) sub.push(T.projectName(it.p)); if (b.part && b.part.slots !== it.size) sub.push(b.part.slots + ' of ' + it.size); var dw = dueWord(it, plan); if (dw) sub.push(dw); }
       if (b.sub) sub.push(b.sub);
       if (sub.length && tall) body.appendChild(el('span', { class: 'cal-s' }, sub.join(' · ')));
       blk.appendChild(body);

@@ -301,7 +301,7 @@
       if (dd < 0) continue;
       var pp = fp(FLOOR.lanes.publish, FLOOR.y, zOf(dd));
       if (!pp.v) continue;
-      g.fillStyle = rgba(INK, 0.4 * haze(pp.d) * (dimLens && !T.inLens('chakravyuha') ? 0.4 : 1));
+      g.fillStyle = rgba(INK, 0.4 * haze(pp.d) * (dimLens && !T.inLens(pu.p) ? 0.4 : 1));
       g.beginPath(); g.arc(pp.x, pp.y, clamp(0.012 * pp.s, 1, 3.2), 0, 6.283); g.fill();
     }
     // what is due, lane by lane
@@ -561,7 +561,7 @@
     if (C.nucleus.k) { g.font = '500 ' + small + 'px ' + T.SANS; g.fillStyle = rgba(INK, 0.45); g.fillText(C.nucleus.k.toUpperCase().split('').join(' '), cx, cy - big * 1.15); }
     g.font = '300 ' + big + 'px ' + T.SANS; g.fillStyle = rgba(INK, 0.95); g.fillText(clip(g, d.title, tw), cx, cy);
     g.font = '400 ' + small + 'px ' + T.MONO; g.fillStyle = rgba(INK, 0.55); g.fillText(clip(g, d.sub || '', tw), cx, cy + big * 0.95);
-    if (!C.nucleus.k) { g.fillStyle = rgba(INK, 0.32); g.fillText(clip(g, 'bars: commits, last four weeks', tw), cx, cy + big * 0.95 + small * 1.7); }
+    if (!C.nucleus.k && !T.noScan) { g.fillStyle = rgba(INK, 0.32); g.fillText(clip(g, 'bars: commits, last four weeks', tw), cx, cy + big * 0.95 + small * 1.7); }
     hits.push({ kind: 'nucleus', x0: cx - R * 0.5, y0: cy - big * 1.6, x1: cx + R * 0.5, y1: cy + big * 1.6, pri: 4 });
   }
   // flat: which arc is under the pointer, by angle, anywhere from the ribbons' edge out to the end of the labels
@@ -646,7 +646,7 @@
     return { cx: cx, cy: cy, R: R };
   }
   function drawClockOn(g) {
-    if (!T.drawClock || S.mode === 'stack') return;
+    if (!T.drawClock || T.noScan || S.mode === 'stack') return;
     var pl = clockPlace(); if (!pl) return;
     var focus = (C.hover && C.hover.kind === 'node' && C.hover.hour == null) ? C.hover.id : (S.hover || S.lens);
     T.drawClock(g, pl.cx, pl.cy, pl.R, { rem: C.rem, focus: focus, hour: C.hourHover, segs: true });
@@ -690,7 +690,7 @@
       if (pu.off.indexOf(key) >= 0) continue;
       var at = new Date(pd); at.setHours(pu.hourIst, 0, 0, 0);
       if (at.getTime() < t0 || at.getTime() > t1) continue;
-      g.fillStyle = rgba(INK, (at.getTime() < now ? 0.15 : 0.45) * (dimLens && !T.inLens('chakravyuha') ? 0.4 : 1));
+      g.fillStyle = rgba(INK, (at.getTime() < now ? 0.15 : 0.45) * (dimLens && !T.inLens(pu.p) ? 0.4 : 1));
       g.beginPath(); g.arc(X(at.getTime()), laneY(2) + rem * 0.55, 1.6, 0, 6.283); g.fill();
     }
     // what is due, lane by lane

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Orrery
+Comment=Your tasks, notes and dates on one page
+Exec=qmlscene qml/Main.qml
+Icon=icon.png
+Terminal=false
+X-Lomiri-Touch=true
+X-Lomiri-Splash-Color=#000000

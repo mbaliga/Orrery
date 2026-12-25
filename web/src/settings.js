@@ -4,6 +4,7 @@
 (function () {
   'use strict';
   var T = window.T, S = T.S, el = T.el;
+  var BUILD = window.ORRERY_BUILD || {};
   var X = { open: false, tab: 0, focus: 0, rows: [], ret: null, pad: { raf: 0, held: {}, next: {}, on: false } };
   var box, tabsEl, listEl, sideEl, bodyEl, hiEl, padHint;
 
@@ -12,6 +13,7 @@
   function modelStatus() { return typeof self.LanguageModel === 'undefined' ? 'Not in this browser' : 'Present in this browser'; }
 
   var TABS = [
+    { id: 'workspace', name: 'Workspace', rows: function () { return T.workspaceRows(close); } },
     { id: 'display', name: 'Display', rows: function () {
       return [
         { id: 'view', label: 'View', kind: 'choice', options: [['flat', 'Flat'], ['depth', 'Depth']],
@@ -31,7 +33,7 @@
               (t == null ? '' : ' It comes from the ' + (t < 0.4 ? 'left' : t > 0.6 ? 'right' : 'top') + '.') + ' Kept faint on the OLED panel, an aesthetic touch that never competes with the writing; it costs about a millisecond a frame.';
           } },
         { id: 'wx', label: 'Weather', kind: 'toggle', get: function () { return T.weather().on; }, set: function (v) { T.setWeather(v); },
-          about: function () { var w = T.weather(); return 'A glyph and the temperature beside the clock, and the ceiling follows it: cloud takes the light apart, an overcast sky leaves an even glow. Asked of open-meteo.com every half hour with your place’s coordinates only — no key, no account, nothing else sent. A watched object: it is the one thing on this page that talks to a server, and it is off until you turn it on.' + (w.on && !w.place ? ' Set a place below.' : '') + (w.last ? ' Last asked ' + T.ago(w.last.at) + ' ago.' : ''); } },
+          about: function () { var w = T.weather(); return 'A glyph and the temperature beside the clock, and the ceiling follows it: cloud takes the light apart, an overcast sky leaves an even glow. Asked of open-meteo.com every half hour with your place’s coordinates only — no key, no account, nothing else sent. A watched object: it is off until you turn it on.' + (w.on && !w.place ? ' Set a place below.' : '') + (w.last ? ' Last asked ' + T.ago(w.last.at) + ' ago.' : ''); } },
         { id: 'wxPlace', label: 'Place', kind: 'text', placeholder: 'A town or city', get: function () { return T.weather().place; }, set: function (v) { T.setWeatherPlace(v); },
           about: 'A town or city. It is looked up once through open-meteo’s geocoder and only the coordinates are kept, which also place the sun and the moon by the real sky instead of by the clock.' },
         { id: 'beamMove', label: 'Light moves', kind: 'toggle', get: function () { return T.store.get('beamMove', true); }, set: function (v) { T.store.set('beamMove', !!v); },
@@ -40,7 +42,7 @@
           about: 'Every glow on the page — the light, the stars, the halos in the sky, the marks that glow in the wings — swells and fades together at a resting breath, six to the minute: something to breathe with when the room is still. Calm computing, not a notification.' },
         { id: 'beamGain', label: 'Sunbeam strength', kind: 'range', min: 25, max: 400, step: 25, unit: '%', get: function () { return Math.round((T.store.get('beamGain', 1) || 1) * 100); }, set: function (v) { T.setBeamGain(v / 100); },
           about: 'How bright the light is. The default is kept faint for an OLED panel; raise it on a bright room’s monitor.' },
-        { id: 'torch', label: 'Torch', kind: 'toggle', get: function () { return T.torchOn(); }, set: function (v) { T.setTorch(v); },
+        window.matchMedia && !window.matchMedia('(pointer:fine)').matches ? null : { id: 'torch', label: 'Torch', kind: 'toggle', get: function () { return T.torchOn(); }, set: function (v) { T.setTorch(v); },
           about: 'A soft light around the pointer. Names the chord had no room for appear inside it, so you can sweep it across to read everything. Only with a mouse.' },
         { id: 'colour', label: 'Colour', kind: 'choice', options: [['brands', 'Brands'], ['bands', 'By kind'], ['mono', 'Ink only']],
           get: function () { return T.look.colour; }, set: function (v) { T.setColourScheme(v); },
@@ -49,7 +51,7 @@
           about: 'The marks of languages, libraries and platforms beside their names, drawn from the simple-icons set (CC0 paths; each mark belongs to its owner). They are here to identify, never as ornament; off hides them everywhere.' },
         { id: 'scale', label: 'Interface scale', kind: 'range', min: 60, max: 180, step: 5, unit: '%', get: function () { return Math.round(T.ui.scale * 100); }, set: function (v) { T.setUiScale(v / 100); },
           about: 'Everything grows or shrinks together: type, marks, spacing, the chord. On the ultrawide the base size already follows the panel; this multiplies it. Keys: + and − anywhere, shift-0 resets.' },
-        { id: 'text', label: 'Text size', kind: 'range', min: 75, max: 150, step: 5, unit: '%', get: function () { return Math.round(T.ui.text * 100); }, set: function (v) { T.setTextScale(v / 100); },
+        { id: 'text', label: 'Text size', kind: 'range', min: 75, max: 200, step: 5, unit: '%', get: function () { return Math.round(T.ui.text * 100); }, set: function (v) { T.setTextScale(v / 100); },
           about: 'Only the words, without moving the layout: labels, captions, the rows. Use it when the marks are right but the type is small.' },
         { id: 'sfx', label: 'Sounds', kind: 'toggle', get: function () { return T.sfxOn(); }, set: function (v) { T.setSfx(v); },
           about: 'Short tones made on this device as you move through menus, choose, open and finish things: a blip for a move, two notes up for a choice, a short rising figure when something is done. Nothing is loaded; a few oscillators make them.' },
@@ -61,7 +63,7 @@
         { id: 'roomLevel', label: 'Room level', kind: 'range', min: 0, max: 100, step: 5, unit: '%', get: function () { return Math.round(T.ambience.level() * 100); }, set: function (v) { T.ambience.level(v / 100); },
           about: 'How loud the room is.' },
         { id: 'muse', label: 'Music from a prompt', kind: 'text', placeholder: 'heroic questing music', get: function () { return T.store.get('musePrompt', ''); }, set: function (v) { T.store.set('musePrompt', v); },
-          about: function () { var p = T.store.get('musePrompt', ''); var r = p ? ASOC.muse.read(p) : null; return 'Write what you want to hear — “heroic questing music”, “fast techno for a race”, “quiet rain piano”, “dark drone, no drums”, “120 bpm bright pop” — and press Play. A rule-based composer on this device reads the words and picks tempo, mode, instruments and patterns; it is not a model, so it will not surprise you, and it never phones anyone. A model that writes music belongs to the routing engine, with your own key, later.' + (r ? ' This prompt reads as: ' + r.read + ' — ' + r.bpm + ' bpm, ' + r.mode + ', drums ' + r.drums + ', bass ' + r.bass + ', lead ' + r.lead + ', pad ' + r.pad + '.' : ''); } },
+          about: function () { var p = T.store.get('musePrompt', ''); var r = p ? ASOC.muse.read(p) : null; return 'Write what you want to hear — “heroic questing music”, “fast techno for a race”, “quiet rain piano”, “dark drone, no drums”, “120 bpm bright pop” — and press Play. A rule-based composer on this device reads the words and picks tempo, mode, instruments and patterns; it is not a model, so it will not surprise you, and it never phones anyone.' + (r ? ' This prompt reads as: ' + r.read + ' — ' + r.bpm + ' bpm, ' + r.mode + ', drums ' + r.drums + ', bass ' + r.bass + ', lead ' + r.lead + ', pad ' + r.pad + '.' : ''); } },
         { id: 'musePlay', label: 'Play / stop', kind: 'action', get: function () { return T.muse.playing(); }, run: function () { if (T.muse.playing()) T.muse.stop(); else T.muse.play(T.store.get('musePrompt', '') || 'a steady mood'); },
           about: 'Starts or stops the music made from the prompt above.' },
         { id: 'museLevel', label: 'Music level', kind: 'range', min: 0, max: 100, step: 5, unit: '%', get: function () { return Math.round(T.muse.level() * 100); }, set: function (v) { T.muse.level(v / 100); },
@@ -69,10 +71,10 @@
         { id: 'motion', label: 'Motion', kind: 'choice', options: [['on', 'Sway'], ['off', 'Still']],
           get: function () { return C().drift ? 'on' : 'off'; }, set: function (v) { T.canopySet('drift', v === 'on'); if (T.pixelShift) T.pixelShift(true); },
           about: 'Sway turns the chord about two degrees over four minutes and shifts the view a pixel or two every few minutes, so nothing bright sits still on an OLED panel. Still keeps everything in place.' },
-        { id: 'curve', label: 'Curve, in Depth', kind: 'choice', options: [['auto', 'Auto'], ['1000', '1000R'], ['1800', '1800R'], ['flat', 'Flat']],
+        S.mode === 'stack' || T.shell.platform === 'android' || T.shell.platform === 'ios' ? null : { id: 'curve', label: 'Curve, in Depth', kind: 'choice', options: [['auto', 'Auto'], ['1000', '1000R'], ['1800', '1800R'], ['flat', 'Flat']],
           get: function () { return C().curve; }, set: function (v) { T.canopySet('curve', v); },
-          about: 'Depth traces every ray from your eye to where it meets a curved panel. Your G9 is 1800R; Auto uses 1800R on an ultrawide and plain perspective elsewhere.' },
-        { id: 'eye', label: 'Your eyes to the screen', kind: 'range', min: 500, max: 2000, step: 50, unit: ' mm',
+          about: 'Depth traces every ray from your eye to where it meets a curved panel. Auto uses 1800R, the usual curve of a 49-inch screen, on an ultrawide, and plain perspective elsewhere.' },
+        S.mode === 'stack' || T.shell.platform === 'android' || T.shell.platform === 'ios' ? null : { id: 'eye', label: 'Your eyes to the screen', kind: 'range', min: 500, max: 2000, step: 50, unit: ' mm',
           get: function () { return Math.round((C().eye || 0.8) * 1000); }, set: function (v) { T.canopySet('eye', v / 1000); },
           about: 'How far you sit from the panel, for Depth on a curve. 800 mm is where most people sit from a 49-inch screen.' }
       ];
@@ -91,27 +93,27 @@
       rows.push({ id: 'slot', label: 'One slot', kind: 'range', min: 25, max: 90, step: 5, unit: ' min', get: function () { return R.slotMin; }, set: function (v) { T.setRoutine({ slotMin: v }); },
         about: 'A slot is one block of attention; the plan counts days in slots, not hours.' });
       rows.push({ id: 'start', label: 'The day starts', kind: 'range', min: 0, max: 12, step: 1, unit: ':00', get: function () { return R.dayStart; }, set: function (v) { T.setRoutine({ dayStart: v }); },
-        about: 'Work before this hour belongs to the day before. The record put your quietest hours before ' + T.pad(T.routineDefault('dayStart')) + ':00, so that is the default.' });
+        about: 'Work before this hour belongs to the day before. ' + (T.noScan ? 'Four in the morning, unless you say otherwise.' : 'The record put your quietest hours before ' + T.pad(T.routineDefault('dayStart')) + ':00, so that is the default.') });
       WD.forEach(function (d, i) {
         rows.push({ id: 'cap' + i, label: d, kind: 'range', min: 0, max: 6, step: 0.5, unit: ' slots', get: function () { return R.cap[i]; },
           set: function (v) { var c = R.cap.slice(); c[i] = v; T.setRoutine({ cap: c }); },
-          about: i === 0 ? (R.capSource === 'commits' ? 'Read from your own commits by weekday since May: three slots on your two heaviest days, one on the lightest, two elsewhere. Move any slider to overrule it.' : 'Set by you. "Back to the record" below restores what your commits say.') : null });
+          about: i === 0 ? (R.capSource === 'default' ? 'Two slots on a weekday and one at the weekend, until you say otherwise.' : R.capSource === 'commits' ? 'Read from your own commits by weekday since ' + T.since + ': three slots on your two heaviest days, one on the lightest, two elsewhere. Move any slider to overrule it.' : 'Set by you. "Back to the default" below undoes it.') : null });
       });
       rows.push({ id: 'vel', label: 'Planned against done', kind: 'info', value: function () { return T.velocity().basis; },
         about: 'Each day the plan writes down how many slots it laid out; each task you finish adds its size. After three such days the plan scales itself to the ratio, between a half and one and a quarter.' });
-      rows.push({ id: 'rreset', label: 'Back to the record', kind: 'action', run: function () { T.resetRoutine(); paint(); T.toast('Routine read from your commits again.'); },
-        about: 'Drops your changes and reads the slots, the day start and the window from the commit record again.' });
+      rows.push({ id: 'rreset', label: 'Back to the default', kind: 'action', run: function () { T.resetRoutine(); paint(); T.toast('Routine as it was at first.'); },
+        about: 'Drops your changes to the slots, the day start and the window.' + (T.noScan ? '' : ' They are read from the commit record again.') });
       return rows;
     } },
     { id: 'body', name: 'Body', rows: function () {
       return [
         { id: 'nupright', label: 'Sit upright, every', kind: 'range', min: 0, max: 90, step: 5, unit: ' min', get: function () { return T.nudges().upright; }, set: function (v) { T.setNudges({ upright: v }); },
-          about: 'A reminder to sit upright — chin back, shoulders down, feet flat — every so many minutes of sitting, as a toast and a tone. Zero turns it off. Sitting is counted while the page is in front of you and nothing has moved you; a session or a break logged in Body ends the stretch.' },
+          about: 'A reminder, off unless you set it, to sit upright — chin back, shoulders down, feet flat — every so many minutes of sitting, as a toast and a tone. Zero turns it off. Sitting is counted while the page is in front of you and nothing has moved you; a session or a break logged in Body ends the stretch.' },
         { id: 'nstand', label: 'Stand and walk, every', kind: 'range', min: 0, max: 120, step: 5, unit: ' min', get: function () { return T.nudges().stand; }, set: function (v) { T.setNudges({ stand: v }); },
           about: 'The longer nudge: after this many minutes seated, stand and walk for five. Zero turns it off.' },
         { id: 'neyes', label: 'Rest the eyes, every', kind: 'range', min: 0, max: 60, step: 5, unit: ' min', get: function () { return T.nudges().eyes; }, set: function (v) { T.setNudges({ eyes: v }); },
           about: 'Twenty seconds on something twenty feet away. Off by default; twenty is the usual figure.' },
-        { id: 'nsys', label: 'System notifications', kind: 'toggle', get: function () { return !!T.nudges().system; }, set: function (v) { T.setNudges({ system: v }); },
+        !('Notification' in window) || T.shell.native ? null : { id: 'nsys', label: 'System notifications', kind: 'toggle', get: function () { return !!T.nudges().system; }, set: function (v) { T.setNudges({ system: v }); },
           about: function () { var p = ('Notification' in window) ? Notification.permission : 'unsupported'; return 'When the page is in another tab or window, a nudge may also come as a system notification, silent, through the browser — nothing leaves the device. The browser asks once. Right now: ' + p + '.'; } },
         { id: 'widgets', label: 'Widgets', kind: 'text', placeholder: 'steps, energy_kcal, sitting_min, sleep_min', get: function () { return T.widgetList().join(', '); }, set: function (v) { T.setWidgets(v.split(/[\s,]+/).filter(Boolean)); },
           about: 'Which measures the Day widgets show, in order: ' + Object.keys(T.METRICS).join(', ') + '. Each is fourteen days of cells and today’s number, with its source.' },
@@ -119,59 +121,31 @@
           about: 'Sessions as their segments, the body map, sitting, and the breaks that answer it. B does the same.' },
         { id: 'bsore', label: 'Clear every sore region', kind: 'action', run: function () { Object.keys(T.body).forEach(function (k) { delete T.body[k]; }); T.store.set('body', T.body); T.emit('body'); T.toast('Cleared.'); },
           about: 'Each region clears on its own after you tap it round to nothing; this clears them all at once.' },
-        { id: 'bsample', label: 'Remove the sample session', kind: 'action', run: function () { T.sessions = T.sessions.filter(function (x) { return !x.sample; }); T.store.set('sessions', T.sessions); T.emit('activity'); T.toast('Removed. Log your own in Body.'); },
+        !T.sessions.some(function (x) { return x.sample; }) ? null : { id: 'bsample', label: 'Remove the sample session', kind: 'action', run: function () { T.sessions = T.sessions.filter(function (x) { return !x.sample; }); T.store.set('sessions', T.sessions); T.emit('activity'); T.toast('Removed. Log your own in Body.'); },
           about: 'One fencing class is shown as a sample until you log a session of your own.' },
         { id: 'bwhere', label: 'Where it is kept', kind: 'info', value: 'This device only',
-          about: 'Check-ins, sessions and the body map never leave this browser. In the build they live in the workspace\u2019s local/ folder, ignored by git, and sync only if you turn that on, encrypted to your own key. Mobility ideas are general, not medical advice.' }
-      ];
-    } },
-    { id: 'connect', name: 'Connectors', rows: function () {
-      return [
-        { id: 'github', label: 'GitHub', kind: 'connector', status: 'A scan, no token',
-          about: 'The board, issues and pull requests, read and written with one fine-grained token that you hold. This page reads a scan of 27 repos, taken on 6 October.' },
-        { id: 'gitea', label: 'Gitea or Forgejo', kind: 'connector', status: 'Not set up',
-          about: 'Your own git server on one of the laptops: the art direction boards, and anything that should stay off GitHub. A read-only token is enough.' },
-        { id: 'asom', label: 'ASOM', kind: 'connector', status: 'In the build',
-          about: 'Your on-device model router, at 127.0.0.1:11435. Ask sends it what it cannot answer from your data. Nothing leaves the device.' },
-        { id: 'chromeai', label: 'Browser model', kind: 'connector', status: modelStatus(),
-          about: 'Chrome’s built-in model, which Ask uses when ASOM is not running. On the desktop it needs 22 GB free and a GPU with more than 4 GB, or 16 GB of memory.' },
-        { id: 'mw75', label: 'MW75 Neuro', kind: 'connector', status: 'Sample data',
-          about: 'The headset bridge runs on the phone and streams to Baseline on your network. Until it is connected, the signal and the after-block numbers are samples.' },
-        { id: 'ntfy', label: 'Reminders', kind: 'connector', status: 'In the build',
-          about: 'Each rung of the nudge ladder sent to your phone with ntfy, from your own server, with nothing open.' },
-        { id: 'cal', label: 'Calendar', kind: 'connector', status: 'In the build',
-          about: 'Dates from a calendar feed join the strip and the year.' },
-        { id: 'play', label: 'Play Console', kind: 'connector', status: function () { return T.CONNECTORS.play.on ? 'Connected' : 'Not connected'; },
-          about: 'Fills the Google Play steps in Releases: tracks and their release status, the listing’s fields and images, per app. ' + T.CONNECTORS.play.how },
-        { id: 'asc', label: 'App Store Connect', kind: 'connector', status: function () { return T.CONNECTORS.asc.on ? 'Connected' : 'Not connected'; },
-          about: 'Fills the App Store steps in Releases: each version’s state, builds and TestFlight. ' + T.CONNECTORS.asc.how },
-        { id: 'gitlab', label: 'F-Droid', kind: 'connector', status: function () { return T.CONNECTORS.gitlab.on ? 'Connected' : 'Not connected'; },
-          about: T.CONNECTORS.gitlab.how },
-        { id: 'ghrel', label: 'GitHub releases and fonts', kind: 'connector', status: function () { return T.CONNECTORS.github.on ? 'Connected' : 'Not connected'; },
-          about: T.CONNECTORS.github.how }
+          about: 'Check-ins, sessions, the body map and the day\u2019s measures never leave this device: they are not written to a connected repository and not sent anywhere. Export everything includes them. Mobility ideas are general, not medical advice.' }
       ];
     } },
     { id: 'ask', name: 'Ask', rows: function () {
       return [
-        { id: 'voice', label: 'Voice', kind: 'toggle', get: function () { return store('voice', true); }, set: function (v) { T.store.set('voice', v); T.emit('voice', v); },
-          about: 'The microphone in Ask, where the browser allows one. The words are turned into text by the device’s own speech recognition.' },
+        T.shell.native || !(window.SpeechRecognition || window.webkitSpeechRecognition) ? null : { id: 'voice', label: 'Voice', kind: 'toggle', get: function () { return store('voice', true); }, set: function (v) { T.store.set('voice', v); T.emit('voice', v); },
+          about: 'The microphone in Ask, where the browser allows one. The words are turned into text by the browser’s own recogniser, which in Chrome is an online service of Google\u2019s.' },
         { id: 'keep', label: 'Keep what Ask cannot place', kind: 'toggle', get: function () { return store('askKeep', true); }, set: function (v) { T.store.set('askKeep', v); },
           about: 'Anything you type that matches nothing is offered as a note, so a passing thought is never lost.' },
         { id: 'model', label: 'On-device model', kind: 'info', value: modelStatus(),
-          about: 'Questions Ask cannot answer from your data go to ASOM, or to the browser’s own model. Nothing goes to a server.' }
+          about: 'A question Ask cannot answer from your data can go to the browser’s own model, where it has one. Nothing goes to a server.' }
       ];
     } },
     { id: 'brand', name: 'Make it yours', rows: function () {
       return [
         { id: 'bname', label: 'Name', kind: 'text', placeholder: 'Orrery', get: function () { return T.brand.name || ''; }, set: function (v) { T.setBrand({ name: v }); },
-          about: 'Your name where Orrery’s is: in the corner, the window title, Ask and the notes on how it is wired.' },
+          about: 'Your name where Orrery’s is: in the corner, the window title and Ask.' },
         { id: 'blogo', label: 'Logo', kind: 'file', accept: 'image/svg+xml,image/png,image/webp,image/jpeg', get: function () { return T.brand.logo; },
           set: function (v) { T.setBrand({ logo: v }); },
           about: 'An SVG or a PNG, square, up to 300 KB. It sits where the orrery mark is, at the size of the name beside it. It is kept on this device.' },
         { id: 'breset', label: 'Back to Orrery', kind: 'action', run: function () { T.setBrand({ name: '', logo: '' }); paint(); T.toast('Back to Orrery.'); },
-          about: 'Clears your name and logo.' },
-        { id: 'friends', label: 'Friends of asoc', kind: 'info', value: 'In the release',
-          about: 'In the public release, keeping your own name and logo is a thank-you for joining Friends of asoc, by a donation or a yearly membership. The key arrives by email and is checked on this device. Anyone who forks the code can rename it anyway; the membership is support, not a lock.' }
+          about: 'Clears your name and logo.' }
       ];
     } },
     { id: 'models', name: 'Models', rows: function () {
@@ -179,7 +153,7 @@
         { id: 'mpass', label: 'Passphrase for keys', kind: 'secret', placeholder: 'unlock / set', has: function () { return !T.llm.locked() && T.llm.hasKey('claude'); }, set: function (v) { T.llm.unlock(v).then(paint); },
           about: function () { return (T.llm.locked() ? 'Locked. ' : '') + 'Encrypts the keys below on this device (AES-GCM, a key derived from this passphrase). The passphrase itself is never stored; type it again after a reload to open the keys. With none, a key is held for this session only.'; } },
         { id: 'mllama', label: 'Llama endpoint', kind: 'text', maxlength: 120, placeholder: 'http://localhost:11434/v1', get: function () { return T.llm.cfg('llama').base; }, set: function (v) { T.llm.setBase('llama', v); },
-          about: 'Any OpenAI-compatible server you run: Ollama (http://localhost:11434/v1), llama.cpp (http://localhost:8080/v1), Fonebrew’s local server, or one on your network. Nothing leaves your network, and it is the default. The server must allow this page’s origin (Ollama: OLLAMA_ORIGINS).' },
+          about: 'Any OpenAI-compatible server you run: Ollama (http://localhost:11434/v1), llama.cpp (http://localhost:8080/v1), or another on ' + (T.shell.native ? 'this device. A server elsewhere needs an https address.' : 'your network.') + ' Nothing goes further than that server, and it is the default. The server must allow this page’s origin (Ollama: OLLAMA_ORIGINS).' },
         { id: 'mllamam', label: 'Llama model', kind: 'text', maxlength: 80, get: function () { return T.llm.cfg('llama').model; }, set: function (v) { T.llm.setModel('llama', v); }, about: 'The model name your server has, for instance llama3.2.' },
         { id: 'mclaude', label: 'Claude key', kind: 'secret', has: function () { return T.llm.hasKey('claude'); }, set: function (v) { T.llm.setKey('claude', v).then(paint); },
           about: function () { return 'A watched object: a question sent here leaves this device, to Anthropic, after you have seen exactly what is sent. The key is kept encrypted and goes nowhere else.' + (T.llm.sessionOnly('claude') ? ' Held for this session only.' : ''); } },
@@ -201,52 +175,49 @@
     } },
     { id: 'data', name: 'Data', rows: function () {
       return [
-        { id: 'visitor', label: 'What a visitor sees', kind: 'action', run: function () { close(); if (T.visitorView) T.visitorView(true); },
-          about: 'The free view, for anyone who opens it without paying: your apps as one constellation, each joined to the others through the modules they share, and each opening its own page. It is read-only, needs no sign-in and counts nothing, so it shows no commits, tasks, notes or dates. An app appears once its repo is public or it is live; the rest stay out until you announce them.' },
-        { id: 'wload', label: 'Load my workspace', kind: 'file', multiple: true, accept: '.js,.json,application/json', get: function () { return ''; }, set: function () {},
-          file: function (f, all) { T.userDataLoad(all || [f], '', function (e) { if (e) T.toast(e); }); },
-          about: function () { return (T.userDataActive() ? 'Reading your own files (' + ((window.ORRERY_USER.files || []).join(', ') || 'a scan') + '). ' : 'Showing what this page was built with. ') + 'Pick the graph.js that scan/build_data.py writes, and a seed.json for your tasks and notes if you have one. They stay in this browser, and nothing is sent anywhere.'; } },
-        { id: 'wsetup', label: 'Show the welcome sheet', kind: 'action', run: function () { close(); T.openWelcome(); }, about: 'How to bring your own repos, in three steps.' },
+        T.noScan ? null : { id: 'visitor', label: 'What a visitor sees', kind: 'action', run: function () { close(); if (T.visitorView) T.visitorView(true); },
+          about: 'Your public projects as one constellation, each joined to the others through what they share. It shows no commits, tasks, notes or dates, and a project that is not public stays out of it.' },
         { id: 'wruns', label: 'Where each project runs', kind: 'action', run: function () { close(); T.openRunsOn(); }, about: 'Tick the platforms each project ships to where a scan could not tell. Your choice wins over the scan.' },
-        { id: 'wback', label: 'Back to the built-in data', kind: 'action', danger: true, cid: 'wreset', run: function () { if (X.confirm === 'wreset') { X.confirm = null; T.userDataClear(); } else { X.confirm = 'wreset'; } }, about: 'Forgets the workspace files and the platform choices kept in this browser, then reloads.' },
+        !T.userDataActive() ? null : { id: 'wback', label: 'Take the scan out', kind: 'action', danger: true, cid: 'wreset', run: function () { if (X.confirm === 'wreset') { X.confirm = null; T.userDataClear(); } else { X.confirm = 'wreset'; } }, about: 'Forgets the scan you loaded here, then starts again. Your workspace stays. Press twice.' },
         { id: 'ximport', label: 'Import a day file', kind: 'file', accept: '.csv,.xml,.json,text/csv,application/json,text/xml', get: function () { return ''; }, set: function () {},
           file: function (f) { T.importMetricsFile(f, function (n) { T.toast(n < 0 ? 'That file could not be read.' : n ? n + ' readings taken in.' : 'Nothing in that file looked like a day’s measures.'); paint(); }); },
-          about: function () { var s = T.metricSources(), ks = Object.keys(s); return 'Steps, energy burned, distance, active minutes, sleep, resting heart rate, floors — from the export of whatever already counts them: Google Fit’s Takeout (“Daily activity metrics.csv”), Apple Health (“export.xml”), Garmin, Samsung Health or Fitbit CSVs, or any CSV with a date column and columns named for the measures. Read here, kept on this device, one record a day with its source; a measured source outranks the page’s own sitting estimate. Live sources — Health Connect through Crocodyl, the watch — write the same records in the build.' + (ks.length ? ' So far: ' + ks.map(function (k) { return s[k] + ' from ' + k.replace('import:', ''); }).join(', ') + '.' : ''); } },
-        { id: 'xmetrics', label: 'Export the day measures', kind: 'action', run: function () { var blob = new Blob([T.exportMetrics()], { type: 'application/json' }), a = el('a', { href: URL.createObjectURL(blob), download: 'metrics.json' }); a.click(); }, about: 'Every day’s measures as one JSON file, by day and measure, each with its source.' },
+          about: function () { var s = T.metricSources(), ks = Object.keys(s); return 'Steps, energy burned, distance, active minutes, sleep, resting heart rate, floors — from the export of whatever already counts them: Google Fit’s Takeout (“Daily activity metrics.csv”), Apple Health (“export.xml”), Garmin, Samsung Health or Fitbit CSVs, or any CSV with a date column and columns named for the measures. Read here, kept on this device, one record a day with its source; a measured source outranks the page’s own sitting estimate.' + (ks.length ? ' So far: ' + ks.map(function (k) { return s[k] + ' from ' + k.replace('import:', ''); }).join(', ') + '.' : ''); } },
+        { id: 'xmetrics', label: 'Export the day measures', kind: 'action', run: function () { T.saveFile('metrics.json', T.exportMetrics(), 'application/json'); }, about: 'Every day’s measures as one JSON file, by day and measure, each with its source.' },
         { id: 'xmclear', label: 'Forget the day measures', kind: 'action', danger: true, run: function () { if (X.confirm === 'reset') { T.metricsClear(); X.confirm = null; T.toast('The day measures are gone from this device.'); } else X.confirm = 'reset'; }, about: 'Removes every imported and counted measure from this device. Press twice.' },
-        { id: 'vimport', label: 'Open an Obsidian vault', kind: 'file', multiple: true, directory: true, accept: '.md,.markdown,.canvas', get: function () { return ''; }, set: function () {},
+        { id: 'vimport', label: 'Open an Obsidian vault', kind: 'file', multiple: true, directory: !T.shell.native || T.shell.platform === 'macos' || T.shell.platform === 'windows' || T.shell.platform === 'linux', accept: '.md,.markdown,.canvas', get: function () { return ''; }, set: function () {},
           file: function (f, all) { T.vaultImport(all || [f], function (n) { T.toast(n ? n + ' notes read from the vault.' : 'No Markdown notes in that folder.'); paint(); }); },
-          about: function () { var v = T.vaultInfo(); return (v.notes.length ? 'Reading “' + v.name + '”: ' + v.notes.length + ' notes in the index and on the Map' + (v.cut ? ' (the newest 800 of ' + (v.notes.length + v.cut) + ')' : '') + (v.tasks ? ', ' + v.tasks + ' open checkboxes' : '') + '. ' : '') + 'Choose the vault’s folder. Its notes, #tags and [[links]] are read on this device and searched with everything else; the vault is never changed. Orrery speaks the files, not Obsidian’s plugins, which need Obsidian itself.'; } },
+          about: function () { var v = T.vaultInfo(); return (v.notes.length ? 'Reading “' + v.name + '”: ' + v.notes.length + ' notes in the index and on the Map' + (v.cut ? ' (the newest 800 of ' + (v.notes.length + v.cut) + ')' : '') + (v.tasks ? ', ' + v.tasks + ' open checkboxes' : '') + '. ' : '') + (T.shell.platform === 'android' || T.shell.platform === 'ios' ? 'Choose the vault’s notes, as many as you like at once. ' : 'Choose the vault’s folder. ') + 'Its notes, #tags and [[links]] are read on this device and searched with everything else; the vault is never changed. Orrery speaks the files, not Obsidian’s plugins, which need Obsidian itself.'; } },
         { id: 'vexport', label: 'Send my notes to a vault', kind: 'action', run: function () { T.toast(T.vaultExport() + ' notes in orrery-notes.zip. Unzip it into your vault.'); }, about: 'Every note as a plain Markdown file with front matter (id, date, tag, its place on the desk) and links to what it is tied to as [[wikilinks]], in one zip.' },
         { id: 'vforget', label: 'Forget the vault', kind: 'action', danger: true, cid: 'vreset', run: function () { if (X.confirm === 'vreset') { T.vaultForget(); X.confirm = null; T.toast('The vault is out of the index.'); } else X.confirm = 'vreset'; }, about: 'Press twice. Removes only Orrery’s copy of the excerpts.' },
         { id: 'bimport', label: 'Import Baseline check-ins', kind: 'file', accept: '.json,application/json', get: function () { return ''; }, set: function () {},
           file: function (f) { f.text().then(function (t) { var n = T.baselineImport(t); T.toast(n < 0 ? 'That file could not be read.' : n ? n + ' check-ins kept beside the notes written near them.' : 'No checkin/1 records (at, deviation 0 to 1) in that file.'); paint(); }); },
           about: function () { return 'Baseline’s phrase check-in: how far a phrase’s delivery sat from your own baseline, 0 to 1, with the time. Orrery draws it (the Map’s breath) and keeps it with the note written nearest in time; it does not compute it. ' + (T.baselineList().length ? T.baselineList().length + ' kept.' : ''); } },
-        { id: 'vsay', label: 'Read answers aloud', kind: 'toggle', get: function () { return T.voice.out(); }, set: function (v) { T.voice.setOut(v); }, about: 'Ask’s answers are spoken in this device’s own voice. Speaking to Ask uses the browser’s recogniser (the mic in Ask), which in Chrome is an online service; on Android in the build it is on-device.' },
+        { id: 'vsay', label: 'Read answers aloud', kind: 'toggle', get: function () { return T.voice.out(); }, set: function (v) { T.voice.setOut(v); }, about: 'Ask’s answers are spoken in this device’s own voice. ' },
         { id: 'uimport', label: 'Import usage', kind: 'file', multiple: true, accept: '.jsonl,.json,application/json', get: function () { return ''; }, set: function () {},
           file: function (f, all) { T.usageImport(all || [f], function (n) { T.toast(n ? n + ' sessions counted.' : 'Nothing in those files looked like a transcript or a Claude.ai export.'); paint(); }); },
           about: 'Claude Code keeps every request in ~/.claude/projects/<project>/<session>.jsonl, with the tokens the API reported. Pick several at once (all of them for a week). Claude.ai’s data export (conversations.json) works too, estimated from length. They are read on this device; only totals are kept.' },
         { id: 'umult', label: 'Model weights', kind: 'text', get: function () { return T.usageMultText(); }, set: function (v) { T.setUsageMult(v); },
           about: 'How much one token of each model weighs against Sonnet, as a ratio of price. The defaults are a guess for the larger models; set what your plan seems to charge, for instance “opus 1.7, fable 5”.' },
-        { id: 'uexport', label: 'Export the usage ledger', kind: 'action', run: function () { var blob = new Blob([T.usageExport()], { type: 'application/json' }), a = el('a', { href: URL.createObjectURL(blob), download: 'usage.json' }); a.click(); }, about: 'Totals by session, as a JSON file. No prompts, no replies.' },
+        { id: 'uexport', label: 'Export the usage ledger', kind: 'action', run: function () { T.saveFile('usage.json', T.usageExport(), 'application/json'); }, about: 'Totals by session, as a JSON file. No prompts, no replies.' },
         { id: 'uclear', label: 'Forget the usage ledger', kind: 'action', danger: true, cid: 'ureset', run: function () { if (X.confirm === 'ureset') { T.usageClear(); X.confirm = null; T.toast('The usage ledger is gone from this device.'); } else X.confirm = 'ureset'; }, about: 'Press twice.' },
         { id: 'export', label: 'Export your notes', kind: 'action', run: exportNotes, about: 'Your notes as a JSON file, with their places, shelves, ties and the links the compiler made.' },
         { id: 'exportr', label: 'Export check-ins, sessions and the body map', kind: 'action', run: function () {
-            var blob = new Blob([JSON.stringify({ checkins: T.checkins, sessions: T.sessions, body: T.body, routine: T.routine }, null, 2)], { type: 'application/json' }), a = el('a', { href: URL.createObjectURL(blob), download: 'rhythm.json' });
-            document.body.appendChild(a); a.click(); a.remove();
+            T.saveFile('rhythm.json', JSON.stringify({ checkins: T.checkins, sessions: T.sessions, body: T.body, routine: T.routine }, null, 2), 'application/json');
           }, about: 'Everything the rhythm knows about you, as one JSON file. Nothing of it is sent anywhere.' },
         { id: 'where', label: 'What is kept where', kind: 'info', value: 'This device',
-          about: 'Notes, the board’s moves and every setting here are kept in this browser. In the build, tasks live in GitHub, and nothing else leaves your devices.' },
-        { id: 'reset', label: 'Reset the board and notes', kind: 'action', danger: true, run: function () {
+          about: 'Tasks, notes, dates, projects and every setting are kept on this device. A repository you connect gets tasks, notes, dates, projects and what you chose in a conflict, and nothing else. A question you send to a hosted model goes to that provider, after you have seen it. The weather, when it is on, is asked with your place\u2019s coordinates. There is no other traffic.' },
+        T.ws.on() ? null : { id: 'reset', label: 'Reset the board and notes', kind: 'action', danger: true, run: function () {
           if (X.confirm !== 'reset') { X.confirm = 'reset'; paintSide(); T.toast('Press again to reset the board and notes on this device.'); return; }
-          X.confirm = null; T.resetLocal(); T.toast('Reset. Reload the page to see the sample board and notes again.');
-        }, about: 'Puts the sample board and notes back on this device. Press twice.' }
+          X.confirm = null; T.resetLocal(); T.toast('Reset.'); setTimeout(function () { location.reload(); }, 500);
+        }, about: 'Puts the board and notes this page came with back. Press twice.' }
       ];
     } },
     { id: 'about', name: 'About', rows: function () {
       return [
-        { id: 'wiring', label: 'How it is wired', kind: 'action', run: function () { close(); T.$('#blueprint').hidden = false; T.$('#bpClose').focus(); },
-          about: 'The design notes: what each part shows, how data moves, the product, the build order and the decisions that are yours.' },
+        { id: 'wiring', label: 'How it works', kind: 'action', run: function () { close(); T.$('#blueprint').hidden = false; T.$('#bpClose').focus(); },
+          about: 'What each part shows, where your data is, and the keys.' },
+        { id: 'version', label: 'Version', kind: 'info', value: function () { return BUILD.version || 'unreleased'; }, about: function () { return 'The ' + T.shell.name + '. Orrery keeps no count of anyone and sends nothing home. Its source is open, under Apache-2.0, at github.com/mbaliga/Orrery.'; } },
+        { id: 'licences', label: 'What it is made with', kind: 'info', value: 'Fonts and marks', about: 'Set in Archivo and JetBrains Mono, both under the SIL Open Font License 1.1, carried inside the app. Brand marks are from simple-icons (CC0); each belongs to its owner and is here only to identify it. The weather, if you turn it on, is from open-meteo.com (CC BY 4.0).' },
         { id: 'keys', label: 'Keys', kind: 'info', value: '⌘K  /  L  Y  V  B  R  P  D  N  C  F  H  ,  + −',
           about: 'Ask with ⌘K or /. L leans back, Y opens the year, R opens Resume, P opens Releases, D switches Depth, N makes a note, C opens the chains, F starts a focus block, H goes home, and the comma key opens these settings.' },
         { id: 'pad', label: 'Controller', kind: 'info', value: function () { return X.pad.on ? 'Connected' : 'None'; },
@@ -311,17 +282,16 @@
       var f = el('input', { type: 'file', accept: r.accept, multiple: !!r.multiple, webkitdirectory: r.directory ? '' : null, class: 'x-file', 'aria-label': r.label, on: { change: function (ev) { r._all = Array.prototype.slice.call(ev.target.files); readFile(ev.target.files[0], r); } } });
       return el('span', { class: 'x-v x-filev' }, v ? el('img', { src: v, alt: '' }) : null, el('b', null, v ? 'Replace' : 'Choose'), f);
     }
-    if (r.kind === 'connector') return el('span', { class: 'x-v x-status', 'data-live': r.live ? '1' : '0' }, el('b', null, typeof r.status === 'function' ? r.status() : r.status));
     if (r.kind === 'action') return el('span', { class: 'x-v x-go' + (r.danger ? ' warn' : '') }, el('b', null, r.danger && X.confirm && X.confirm === (r.cid || 'reset') ? 'Press again' : (r.get ? (r.get() ? 'Playing' : '') : '')), el('i', { 'aria-hidden': 'true' }, r.get && r.get() ? '■' : '›'));
     return el('span', { class: 'x-v' }, el('b', null, v || ''));
   }
   function paint() {
-    X.rows = TABS[X.tab].rows();
+    X.rows = TABS[X.tab].rows().filter(Boolean);
     X.focus = clamp(X.focus, 0, X.rows.length - 1);
     T.clear(listEl);
     listEl.appendChild(hiEl);
     X.rows.forEach(function (r, i) {
-      var row = el('div', { class: 'x-row' + (r.kind === 'info' ? ' info' : ''), role: 'option', 'data-i': i, style: { 'animation-delay': (i * 28) + 'ms' },
+      var row = el('div', { class: 'x-row' + (r.kind === 'info' ? ' fact' : ''), role: 'option', 'data-i': i, style: { 'animation-delay': (i * 28) + 'ms' },
         on: {
           pointerenter: function (ev) { if (ev.pointerType === 'mouse') { X.focus = i; mark(); } },
           click: function (ev) { X.focus = i; mark(); if (ev.target.closest('input,button.x-sw-c,label.x-sw-own')) return; act(1, true); }
@@ -401,8 +371,8 @@
     if (!enter) return;
     if (r.kind === 'text') { var inp = T.$('.x-row.on .x-text', listEl); if (inp) inp.focus(); return; }
     if (r.kind === 'file') { var f = T.$('.x-row.on .x-file', listEl); if (f) f.click(); return; }
+    if (r.kind === 'action' && r.danger && r.ask) { if (X.confirm !== r.cid) { X.confirm = r.cid; paint(); return; } X.confirm = null; }
     if (r.kind === 'action' && r.run) { r.run(); if (X.open) paint(); return; }
-    if (r.kind === 'connector') { T.toast(r.label + ': ' + (typeof r.status === 'function' ? r.status() : r.status) + '. Connecting happens in the build; this page reads a scan.'); return; }
   }
   function readFile(file, r) {
     if (!file) return;
@@ -413,9 +383,7 @@
     fr.readAsDataURL(file);
   }
   function exportNotes() {
-    var blob = new Blob([JSON.stringify(T.notes, null, 2)], { type: 'application/json' }), a = el('a', { href: URL.createObjectURL(blob), download: 'notes.json' });
-    document.body.appendChild(a); a.click(); a.remove();
-    T.toast('Notes exported.');
+    T.saveFile('notes.json', JSON.stringify(T.notes, null, 2), 'application/json');
   }
 
   // ---------------------------------------------------------------- open and close

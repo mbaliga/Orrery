@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var G = window.TRACKER_GRAPH, SEED = window.TRACKER_SEED;
-  var T = window.T = { G: G, SEED: SEED };
+  var T = window.T = { G: G, SEED: SEED, noScan: !!G.none };   // noScan: nothing was counted, so no view speaks of commits
 
   // ---------------------------------------------------------------- dom
   T.$ = function (s, r) { return (r || document).querySelector(s); };
@@ -94,6 +94,9 @@
     e.appendChild(T.el('b', null, T.pad(c.h) + ':' + T.pad(c.m) + ':' + T.pad(c.s)));
   };
 
+  // when the record begins, in words: the scan says, no date is assumed
+  T.since = G.since ? T.MON[+G.since.slice(5, 7) - 1] + (G.since.slice(0, 4) === String(new Date().getFullYear()) ? '' : ' ' + G.since.slice(0, 4)) : 'the start';
+
   // ---------------------------------------------------------------- state
   var S = T.S = {
     mode: 'pano', view: 'today', lens: null, hover: null,
@@ -117,7 +120,8 @@
   G.clusters.forEach(function (c) { clusterName[c[0]] = c[1]; E.set('c:' + c[0], { id: 'c:' + c[0], band: 'c', name: c[1], key: c[0] }); });
   T.clusterName = clusterName;
   G.projects.forEach(function (p) { P.set(p.id, p); E.set('p:' + p.id, { id: 'p:' + p.id, band: 'p', name: p.name, p: p }); });
-  G.lanes.forEach(function (l) { E.set('n:' + l[0], { id: 'n:' + l[0], band: 'n', name: l[1], key: l[0] }); });
+  // nothing scanned: the kinds of work are the ones your own tasks have
+  (G.none ? (SEED.tracks || []).filter(function (l) { return (SEED.tasks || []).some(function (t) { return t.lane === l[0] && t.p; }); }) : G.lanes).forEach(function (l) { E.set('n:' + l[0], { id: 'n:' + l[0], band: 'n', name: l[1], key: l[0] }); });
   G.agents.forEach(function (a) { E.set('a:' + a.id, { id: 'a:' + a.id, band: 'a', name: a.name, kind: a.kind, key: a.id, commits: a.commits }); });
   G.langs.forEach(function (l) { E.set('l:' + l, { id: 'l:' + l, band: 'l', name: l }); });
   G.tech.forEach(function (t) { E.set('t:' + t, { id: 't:' + t, band: 't', name: t }); });
@@ -178,6 +182,8 @@
     p.platforms.forEach(function (f) { if (E.has('f:' + f)) links.push({ a: a, b: 'f:' + f, band: 'f', w: 1 }); });
     Object.keys(p.agents).forEach(function (g) { if (E.has('a:' + g)) links.push({ a: a, b: 'a:' + g, band: 'a', w: p.agents[g] }); });
     var ls = G.lane_share[p.id] || {};
+    // nothing scanned: the kinds of work are read from the tasks you wrote, not from commits
+    if (T.noScan) { ls = {}; (SEED.tasks || []).forEach(function (t) { if (t.p === p.id && E.has('n:' + t.lane)) ls[t.lane] = (ls[t.lane] || 0) + 1; }); }
     Object.keys(ls).forEach(function (n) { links.push({ a: a, b: 'n:' + n, band: 'n', w: ls[n] }); });
   });
   var adj = T.adj = new Map();
@@ -231,7 +237,7 @@
     var e = id && E.get(id), out = { title: '', kind: '', sub: '', rows: [] };
     if (!e) {
       out.title = 'All work';
-      out.sub = G.projects.length + ' projects, ' + T.int(totalCommits) + ' commits';
+      out.sub = T.plural(G.projects.length, 'project') + (T.noScan ? '' : ', ' + T.int(totalCommits) + ' commits');
       return out;
     }
     // every link of a non-project entity ends at a project
@@ -244,10 +250,11 @@
     if (e.band === 'p') {
       var p = e.p;
       out.kind = clusterName[p.cluster] + ', ' + p.state + ', ' + p.vis;
-      out.sub = p.src === 'scan' ? T.int(p.commits) + ' commits since May' : 'from notes, not scanned';
+      out.sub = p.src === 'scan' ? T.int(p.commits) + ' commits since ' + T.since : T.plural(T.openIn ? T.openIn(p.id) : 0, 'open task');
       if (p.src === 'scan') out.rows.push(['Repo', p.repo + ', ' + T.plural(p.branches, 'branch', 'branches') + ', last commit ' + T.dm(p.last)]);
       if (p.src === 'scan' && T.recentCommits) out.rows.push(['Last four weeks', T.plural(T.recentCommits(p.id), 'commit')]);
-      else out.rows.push(['Repo', p.repo + ', private. Shown as an outline until it is scanned.']);
+      else if (p.repo) out.rows.push(['Repo', p.repo + (T.noScan ? '' : ', not scanned')]);
+      if (p.src !== 'scan' && (SEED.ambitions || {})[p.id]) out.rows.push(['What it is for', SEED.ambitions[p.id]]);
       var lg = Object.keys(p.langs).map(function (l) { return l + ' ' + T.pct(p.langs[l]); });
       if (lg.length) out.rows.push(['Languages', lg.join(', ')]);
       if (p.tech.length) out.rows.push(['Libraries and tools', T.list(p.tech, 9)]);
@@ -264,8 +271,8 @@
       out.sub = T.plural(ps.length, 'project');
       out.rows.push(['Projects', ps.map(function (p) { return p.name; }).join(', ')]);
     } else if (e.band === 'a') {
-      out.kind = e.kind === 'person' ? 'You' : 'Cloud agent';
-      out.sub = T.int(e.commits) + ' commits, ' + T.pct(e.commits / totalCommits) + ' of all';
+      out.kind = e.kind === 'person' ? 'You' : e.kind === 'other' ? 'Holds tasks here' : 'Cloud agent';
+      out.sub = totalCommits ? T.int(e.commits) + ' commits, ' + T.pct(e.commits / totalCommits) + ' of all' : '';
       out.rows.push(['Does', SEED.agentRoles[e.key] || '']);
       out.rows.push(['Most active in', T.list(names('p').slice(0, 8).map(function (x) { return x.e.name + ' ' + T.int(x.w); }), 8)]);
       if (e.key === 'codex') out.rows.push(['How it is known', 'Commits on codex/, agent/ and batch/ branches. Inferred from the branch name.']);
@@ -274,7 +281,7 @@
       var pr = names('p');
       out.kind = e.band === 'l' ? 'Language' : e.band === 't' ? 'Library or tool' : e.band === 's' ? 'Shared across projects' : e.band === 'f' ? 'Platform' + (e.by ? ', from ' + e.by : '') : e.band === 'h' ? 'Hours of the day, from your commits' : 'Kind of work, read from commit messages';
       out.sub = e.band === 'f' ? T.plural(pr.length, 'project') + ' run or ship here' : e.band === 'h' ? T.int(e.you) + ' of your commits, ' + T.pct(e.you / Math.max(1, G.hours_ist.reduce(function (a, b) { return a + b; }, 0))) + '; ' + T.int(e.ag) + ' by agents' : 'used by ' + T.plural(pr.length, 'project');
-      if (e.band === 'h') { out.rows.push(['Projects then', T.list(pr.map(function (x) { return x.e.name + ' ' + T.int(x.w); }), 8)]); out.rows.push(['How it is read', 'Each of your commits falls in one three-hour stretch of the day, by its author time in IST. Agents are not linked here; their band already says who.']); return out; }
+      if (e.band === 'h') { out.rows.push(['Projects then', T.list(pr.map(function (x) { return x.e.name + ' ' + T.int(x.w); }), 8)]); out.rows.push(['How it is read', 'Each of your commits falls in one three-hour stretch of the day, by the clock it was written under. Agents are not linked here; their band already says who.']); return out; }
       if (e.band === 's' && e.home && P.get(e.home)) out.rows.push(['Lives in', P.get(e.home).name]);
       out.rows.push(['Projects', T.list(pr.map(function (x) { return x.e.name; }), 14)]);
       if (e.band === 'f') out.rows.push(['How it is read', 'From ' + e.rule + '.']);
@@ -337,5 +344,5 @@
     var a = E.get('a:' + agentId), k = !a ? 'cloud' : a.kind === 'person' ? 'native' : a.key === 'named' ? 'named' : 'cloud';
     return T.el('i', { class: 'g ' + k + (live ? ' live' : ''), title: a ? a.name : agentId });
   };
-  T.projectName = function (pid) { var p = P.get(pid); return p ? p.name : pid; };
+  T.projectName = function (pid) { var p = P.get(pid); return p ? p.name : pid || 'No project'; };
 })();

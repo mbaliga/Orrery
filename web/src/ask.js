@@ -1,7 +1,7 @@
 /* Ask Orrery: one input for anything, from anywhere. Find any project, group, library, agent, task, date or note;
    note a thought or add a task; move a card; switch views; or ask a question and get an answer from your own data.
    Speak to it where the browser allows a microphone. Nothing leaves the device: what it cannot answer from the data
-   can go to an on-device model when one is present (the browser's built-in model here; ASOM in the build). */
+   can go to an on-device model when one is present (the browser's own), or to one you attached in Settings. */
 (function () {
   'use strict';
   var T = window.T, G = T.G, S = T.S, SEED = T.SEED, E = T.E, el = T.el;
@@ -83,8 +83,8 @@
     if (!pid && hash && T.P.has(hash[1].toLowerCase())) { pid = hash[1].toLowerCase(); }
     t = t.replace(/\s*#[\w-]+/g, '').trim();
     var le = S.lens && E.get(S.lens);
-    if (!pid) pid = le && le.band === 'p' ? le.p.id : 'tracker';
-    return { k: 'Task', title: t, sub: 'Add to Ready under ' + T.projectName(pid), strong: true, run: function () { T.addTask(t, pid); } };
+    if (!pid) pid = le && le.band === 'p' ? le.p.id : '';
+    return { k: 'Task', title: t, sub: 'Add to Ready' + (pid ? ' under ' + T.projectName(pid) : ''), strong: true, run: function () { T.addTask(t, pid); } };
   }
   function moveRow(what, to) {
     var t = bestTask(what), st = STATUS[to.toLowerCase()];
@@ -96,7 +96,7 @@
       run: function () { leanIn(); if (v === 'chains') T.openChains(true); else T.setView(v); } };
   }
   function commands() {
-    var out = [], back = T.isLeanBack && T.isLeanBack();
+    var out = T.addCommands ? T.addCommands() : [], back = T.isLeanBack && T.isLeanBack();
     out.push(back ? { k: 'Do', title: 'Lean in', sub: 'Back to the cockpit', run: leanIn }
       : { k: 'Do', title: 'Lean back', sub: 'The sky: your work as constellations, one thing at a time', run: function () { T.leanBack(false); } });
     out.push({ k: 'Do', title: T.canopyDepth() ? 'Flat' : 'Depth', sub: T.canopyDepth() ? 'The chord, face on' : 'The orrery and the flight path in 3D',
@@ -108,9 +108,9 @@
     out.push({ k: 'Do', title: 'The year', sub: 'Every day around a circle; the next three days and the runways beside it', run: function () { leanIn(); if (T.openYear) T.openYear(); } });
     out.push({ k: 'Do', title: 'Body', sub: 'Sessions as their segments, sore regions, sitting', run: function () { leanIn(); if (T.openBody) T.openBody(); } });
     out.push({ k: 'Do', title: 'Check in', sub: 'Mood and energy, one tap each; today\u2019s capacity follows', run: function () { leanIn(); if (T.openYear) T.openYear(); } });
-    out.push({ k: 'Do', title: 'Settings', sub: 'Background, sunbeam, torch, connectors, your own name and logo', run: function () { leanIn(); if (T.openSettings) T.openSettings(); } });
+    out.push({ k: 'Do', title: 'Settings', sub: 'Background, light, text size, your workspace, your own name and logo', run: function () { leanIn(); if (T.openSettings) T.openSettings(); } });
     out.push({ k: 'Do', title: 'What a visitor sees', sub: 'The free view: your apps as one sky, read-only', run: function () { if (T.visitorView) T.visitorView(true); } });
-    out.push({ k: 'Do', title: 'How ' + (T.brandName ? T.brandName() : 'Orrery') + ' is wired', sub: 'Design notes and keys', run: function () { leanIn(); T.$('#blueprint').hidden = false; } });
+    out.push({ k: 'Do', title: 'How ' + (T.brandName ? T.brandName() : 'Orrery') + ' works', sub: 'What each part shows, where your data is, and the keys', run: function () { leanIn(); T.$('#blueprint').hidden = false; } });
     return out;
   }
 
@@ -174,6 +174,7 @@
       rows: gs.slice(0, 6).map(function (g) { return { k: 'Gate', title: g.title, sub: T.projectName(g.p) + (g._f ? ', frees ' + g._f : '') + (g.stalled ? ', waiting ' + g.stalled : ''), run: function () { openItem(g.id); } }; }) };
   }
   function movedAnswer() {
+    if (T.noScan) return { text: 'Nothing has been scanned into this workspace, so Orrery does not know what moved in your repositories.' };
     var since = new Date(G.digest_since), fresh = G.moves.filter(function (m) { return new Date(m.last) >= since; });
     var week = Date.now() - 7 * DAY, merged = G.merged.filter(function (m) { return new Date(m.date).getTime() > week; });
     if (!fresh.length) return { text: 'Nothing moved since yesterday.' + (G.moves[0] ? ' The last was ' + G.moves[0].title + ', ' + T.ago(G.moves[0].last) + '.' : '') };
@@ -213,18 +214,16 @@
     q.replace(/\b(?:on|in|for|to)\s+([\w .-]+)$/, function (_, x) { e = bestEntity(x); });
     if (e && e.band === 'p') {
       var p = e.p;
-      return { text: p.name + ': ' + T.int(p.commits) + ' commits since May, ' + T.plural(T.recentCommits(p.id), 'commit') + ' in the last four weeks.', rows: [lensRow(e)] };
+      return { text: p.name + ': ' + T.int(p.commits) + ' commits since ' + T.since + ', ' + T.plural(T.recentCommits(p.id), 'commit') + ' in the last four weeks.', rows: [lensRow(e)] };
     }
+    if (T.noScan) return { text: 'No repositories have been scanned into this workspace, so there are no commits to count.' };
     var by = G.totals.by_agent, ids = Object.keys(by).sort(function (a, b) { return by[b] - by[a]; });
-    return { text: T.int(G.totals.commits) + ' commits since May across ' + G.projects.length + ' projects. ' +
+    return { text: T.int(G.totals.commits) + ' commits since ' + T.since + ' across ' + G.projects.length + ' projects. ' +
       ids.slice(0, 3).map(function (id) { var x = E.get('a:' + id); return (x ? x.name : id) + ' ' + T.int(by[id]); }).join(', ') + '.' };
   }
   function stateAnswer() {
-    var b = T.blockSamples ? T.blockSamples() : [], last = b[0];
-    var text = 'I can\u2019t tell how you feel from here.';
-    if (last) text += ' In the sample trace, your last block ran ' + last.min + ' minutes with ' + last.sound + ': focus ' + last.focus.toFixed(2) + ', calm ' + last.calm.toFixed(2) + '.';
-    text += ' With your MW75 connected, Baseline answers this from your own signal, on this device.';
-    return { text: text, rows: b.slice(0, 3).map(function (x) { return { k: 'Sample', title: x.at + ', ' + x.min + ' min, ' + x.sound, sub: 'focus ' + x.focus.toFixed(2) + ', calm ' + x.calm.toFixed(2), plain: true }; }) };
+    var ck = T.lastCheckin && T.lastCheckin();
+    return { text: 'Orrery cannot tell how you feel; only you can say.' + (ck ? ' Your last check-in, ' + T.dayTime(ck.at) + ': mood ' + T.moodWord(ck.mood) + ', energy ' + T.energyWord(ck.energy) + '.' : ' Check in with a tap, and the day is planned around it.'), rows: commands().filter(function (x) { return x.title === 'Check in'; }) };
   }
   function answer(raw) {
     var q = norm(raw), m, e;
@@ -236,7 +235,7 @@
     }
     if (/^(?:catch me up(?: on)?|what happened (?:in|to|with)|bring me up to speed(?: on)?)\s+(.+)/.test(q)) { var cm = q.match(/^(?:catch me up(?: on)?|what happened (?:in|to|with)|bring me up to speed(?: on)?)\s+(.+)/); var ce = bestEntity(cm[1].replace(/\?$/, '')); if (ce && ce.band === 'p') return { text: T.catchUp(ce.p.id), rows: [lensRow(ce, 'Make it the lens')] }; }
     if (/\b(where was i|where did i leave|what was i doing|catch me up|pick (?:it |things )?back up|resume|left off|been away)\b/.test(q)) return { text: T.resumeSummary(), rows: commands().filter(function (c) { return c.title === 'Resume'; }) };
-    if (/\b(how finished|how far along|how ready|release readiness|ready to ship|how close to (?:shipping|done|launch))\b/.test(q)) { var fm = q.match(/\b(?:is|are)\s+(.+?)\s*\??$/), fe = fm ? bestEntity(fm[1]) : null; if (fe && fe.band === 'p') return { text: T.releaseSummary(fe.p.id), rows: commands().filter(function (c) { return c.title === 'Releases'; }) }; return { text: 'Which project? Say “how finished is Fylz”, or open Releases for all of them.', rows: commands().filter(function (c) { return c.title === 'Releases'; }) }; }
+    if (/\b(how finished|how far along|how ready|release readiness|ready to ship|how close to (?:shipping|done|launch))\b/.test(q)) { var fm = q.match(/\b(?:is|are)\s+(.+?)\s*\??$/), fe = fm ? bestEntity(fm[1]) : null; if (fe && fe.band === 'p') return { text: T.releaseSummary(fe.p.id), rows: commands().filter(function (c) { return c.title === 'Releases'; }) }; return { text: 'Which project? Say “how finished is ' + (G.projects[0] ? G.projects[0].name : 'my project') + '”, or open Releases for all of them.', rows: commands().filter(function (c) { return c.title === 'Releases'; }) }; }
     if ((m = q.match(/^(?:check ?in|i feel|feeling|i am|im)\s*:?\s*(.+)/)) && T.checkIn) {
       var words = m[1], mood = null, energy = null;
       T.MOOD.forEach(function (x) { if (new RegExp('\\b' + x[1] + '\\b').test(words)) mood = x[0]; });
@@ -377,9 +376,9 @@
     return { rows: rows, answer: a };
   }
   function suggestions() {
-    var s = [['What is next?', 'Dates, in order'], ['What needs me?', 'Gates that wait on you'], ['What moved since yesterday?', 'Commits and merges'], ['Who is working?', 'The crew, most recent first']];
+    var s = [['What is next?', 'Dates, in order'], ['What needs me?', 'Gates that wait on you']].concat(T.noScan ? [['What is the plan?', 'Today, in slots']] : [['What moved since yesterday?', 'Commits and merges'], ['Who is working?', 'The crew, most recent first']]);
     var out = s.map(function (x) { return { k: 'Ask', title: x[0], sub: x[1], run: function () { input.value = x[0]; update(); } }; });
-    return out.concat(commands().slice(0, 2));
+    return (T.addCommands ? T.addCommands() : []).concat(out, commands().slice(0, 2));
   }
 
   // ---------------------------------------------------------------- the panel
@@ -444,7 +443,7 @@
   // ---------------------------------------------------------------- voice
   function listen() {
     var R = self.SpeechRecognition || self.webkitSpeechRecognition;
-    if (!R) { paintAnswer({ text: 'Voice is not available in this browser. In the app, Orrery uses the device’s own speech recognition.' }); return; }
+    if (!R) { paintAnswer({ text: 'Voice is not available here.' }); return; }
     if (A.listening) { try { A.rec.stop(); } catch (e) { /* already stopped */ } return; }
     var rec = A.rec = new R();
     rec.lang = navigator.language || 'en-GB'; rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 1;
@@ -455,7 +454,7 @@
       input.value = t; update();
     };
     rec.onerror = function (ev) {
-      var why = ev.error === 'not-allowed' || ev.error === 'service-not-allowed' ? 'The microphone is not allowed here. Opened in its own tab, or in the app, Orrery can listen.'
+      var why = ev.error === 'not-allowed' || ev.error === 'service-not-allowed' ? 'The microphone is not allowed here.'
         : ev.error === 'no-speech' ? 'I didn’t hear anything.' : 'Voice stopped: ' + ev.error + '.';
       paintAnswer({ text: why });
     };

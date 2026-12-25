@@ -1,0 +1,94 @@
+name: Desktop (Linux, Windows, Mac)
+
+# Builds the desktop shell on each system and starts it: native/check.js runs a first minute with the app inside the real
+# window. Everything is unsigned; the artifacts are for trying, not a release.
+# On push with paths, not on pull_request: there every push would start all three again, whatever it touched.
+
+on:
+  push:
+    paths: ['desktop/**', 'native/**', 'web/src/shell.js', 'web/build.py', '.github/workflows/desktop.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        # the older Ubuntu, so that the program also starts on systems older than the newest
+        os: [ubuntu-22.04, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build the page
+        run: |
+          (cd web/fonts && npm install --no-audit --no-fund --no-package-lock)
+          PY=$(command -v python3 || command -v python)
+          cd web && PYTHONUTF8=1 ORRERY_PUBLIC=1 ORRERY_FONTS=required "$PY" build.py
+      - name: System libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libxdo-dev libdbus-1-dev xvfb gnome-keyring dbus-x11 desktop-file-utils appstream
+      - name: Rust
+        run: rustup toolchain install stable --profile minimal --component clippy && rustup default stable
+      - name: Tests and lint
+        working-directory: desktop
+        run: |
+          cargo test --locked --release
+          cargo clippy --locked --release -- -D warnings
+      - name: Build
+        working-directory: desktop
+        run: cargo build --locked --release
+      - name: Package (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          desktop-file-validate desktop/packaging/com.asoc.orrery.desktop
+          appstreamcli validate --no-net desktop/packaging/com.asoc.orrery.metainfo.xml
+          desktop/packaging/linux.sh
+          sudo apt-get install -y ./desktop/out/*.deb
+      - name: Package (Mac)
+        if: runner.os == 'macOS'
+        run: desktop/packaging/mac.sh
+      - name: Package (Windows)
+        if: runner.os == 'Windows'
+        run: mkdir -p desktop/out && cp desktop/target/release/orrery.exe desktop/out/Orrery.exe && cp LICENSE web/fonts/LICENSES.txt desktop/out/
+      - name: Start it (Linux, the installed package)
+        if: runner.os == 'Linux'
+        run: |
+          cat > "$RUNNER_TEMP/start.sh" <<'S'
+          eval "$(printf 'x' | gnome-keyring-daemon --unlock --components=secrets)"
+          timeout 200 orrery --check "$RUNNER_TEMP/check.txt"
+          S
+          WEBKIT_DISABLE_COMPOSITING_MODE=1 LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a dbus-run-session -- bash -e "$RUNNER_TEMP/start.sh" || { cat "$RUNNER_TEMP/check.txt"; exit 1; }
+          cat "$RUNNER_TEMP/check.txt"; tail -1 "$RUNNER_TEMP/check.txt" | grep -qx 'check ok'
+      - name: Start it (Windows, Mac)
+        if: runner.os != 'Linux'
+        run: |
+          APP=desktop/out/Orrery.exe; [ "$RUNNER_OS" = macOS ] && APP=desktop/out/Orrery.app/Contents/MacOS/orrery
+          "$APP" --check check.txt || { echo "it ended with $?"; cat check.txt; exit 1; }
+          cat check.txt; tail -1 check.txt | tr -d '\r' | grep -qx 'check ok'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: orrery-${{ runner.os }}-unsigned
+          path: |
+            desktop/out/*.deb
+            desktop/out/*.tar.gz
+            desktop/out/*.zip
+            desktop/out/*.exe
+            desktop/out/*.txt
+            desktop/out/LICENSE
+          retention-days: 14

@@ -32,8 +32,9 @@
         x[0] += c.person || 0; x[1] += (c.claude || 0) + (c.named || 0); x[2] += c.codex || 0;
       });
     });
-    var start = new Date('2026-05-04T00:00:00'), end = new Date(G.scanned_at);
-    for (var d = new Date(start); d <= end; d = new Date(d.getTime() + 7 * 864e5)) {
+    var start = new Date((G.since || G.days[0][0]) + 'T00:00:00'), end = new Date(G.scanned_at);
+    start.setDate(start.getDate() - (start.getDay() + 6) % 7);
+    for (var d = new Date(start); d <= end; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 7)) {
       order.push(d.getFullYear() + '-' + T.pad(d.getMonth() + 1) + '-' + T.pad(d.getDate()));
     }
     var host = T.$('#agentWeeks'); T.clear(host);
@@ -109,20 +110,20 @@
     var commits = 0, you = 0, branches = 0;
     scan.forEach(function (p) { commits += p.commits; you += p.agents.you || 0; branches += p.branches || 0; });
     // leverage: agent hours for each hour of yours, from commit times, last four weeks that have data
-    var keys = Object.keys(G.agent_hours).concat(Object.keys(G.work_hours)).filter(function (k) { return k >= '2026-09-08'; });
+    var from = new Date(G.scanned_at); from.setDate(from.getDate() - 28); from = from.toISOString().slice(0, 10);
+    var keys = Object.keys(G.agent_hours).concat(Object.keys(G.work_hours)).filter(function (k) { return k >= from; });
     var ah = 0, yh = 0;
     keys.filter(function (k, i, a) { return a.indexOf(k) === i; }).forEach(function (k) {
       var a = G.agent_hours[k] || {}; ah += (a.claude || 0) + (a.codex || 0); yh += G.work_hours[k] || 0;
     });
     var st = T.$('#stats'); T.clear(st);
     function stat(v, label, off) { st.appendChild(el('div', { class: 'stat' + (off ? ' off' : '') }, el('b', null, v), el('span', null, label))); }
-    stat(T.int(commits), 'commits since May');
+    stat(T.int(commits), 'commits since ' + T.since);
     stat(commits ? T.pct(you / commits) : '0%', 'made by you');
     stat(yh ? Math.round(ah / yh) + '×' : '0', 'agent hours per hour of yours');
     var prs = 0, open = 0; scan.forEach(function (p) { prs += p.prs || 0; open += p.prs_open || 0; });
     stat(T.int(prs), 'pull requests, ' + open + ' open');
     stat(T.int(branches), 'branches');
-    stat('\u2013', 'stars and forks, need a token', true);
 
     // your commits, sixteen weeks, one cell a day
     var heat = T.$('#heat'); T.clear(heat);
@@ -135,7 +136,7 @@
     // when you commit
     var hh = T.$('#hours'); T.clear(hh);
     var W = hh.clientWidth || 200, H = Math.max(44, Math.min(74, W * 0.3)), mx = Math.max.apply(null, G.hours_ist), slot = W / 24;
-    var svg = sv('svg', { class: 'mini', viewBox: '0 0 ' + W + ' ' + H, height: H, role: 'img', 'aria-label': 'Your commits by hour of day, India time' });
+    var svg = sv('svg', { class: 'mini', viewBox: '0 0 ' + W + ' ' + H, height: H, role: 'img', 'aria-label': 'Your commits by hour of day' });
     svg.appendChild(sv('line', { x1: 0, x2: W, y1: H - 12, y2: H - 12, stroke: 'rgba(255,255,255,.14)' }));
     G.hours_ist.forEach(function (n, h) {
       var bh = n ? Math.max(2, n / mx * (H - 16)) : 0, bw = Math.min(10, slot * 0.62);
@@ -155,22 +156,30 @@
     var tp = SEED.throughput, o = 0, c2 = 0;
     tp.opened.forEach(function (v) { o += v; }); tp.closed.forEach(function (v) { c2 += v; });
     var th = T.$('#through'); T.clear(th);
+    if (!o) return;
     th.appendChild(el('b', null, T.pct(c2 / o)));
     th.appendChild(document.createTextNode(' of tasks opened in 8 weeks are closed. Median ' + tp.cycleDays + ' days from start to done.'));
   };
 
   // ------------------------------------------------------------ signal: the panel is Concentration (concentration.js); no simulated EEG is drawn
   T.renderSignal = function () { if (T.renderConcentration) T.renderConcentration(); };
-  // the sample blocks, newest first, for Ask's honest "in the sample trace" answer only; the panel no longer shows them
-  T.blockSamples = function () {
-    var names = {}; SEED.sounds.forEach(function (s) { names[s.id] = s.name.toLowerCase(); });
-    var plan = ['brown', 'rain', 'brown', 'none', 'drone'];
-    return SEED.blocks.map(function (b, i) {
-      var h = Math.floor(b[0]), m = Math.round((b[0] - h) * 60), snd = plan[i % plan.length];
-      return { at: T.pad(h) + ':' + T.pad(m), min: b[1], sound: snd === 'none' ? 'silence' : names[snd],
-        focus: 0.56 + ((Math.round(b[0] * 10) * 37) % 25) / 100, calm: 0.38 + ((Math.round(b[0] * 10) * 53) % 29) / 100 };
-    }).reverse();
-  };
+  // the focus blocks you ran, kept on this device: when each began (the hour, as the dial counts), how long, with which sound
+  var LOG = T.store.get('focusblocks', []);
+  function logBlock(startMs, sec, sound) {
+    var min = Math.round(sec / 60); if (min < 5) return;
+    LOG.push({ at: new Date(startMs).toISOString(), min: min, sound: sound }); LOG = LOG.slice(-1000); T.store.set('focusblocks', LOG); T.renderDial(); paintSounds();
+  }
+  T.focusLog = function () { return LOG; };
+  // blocks in the last day, as the dial draws them; with none of your own, the ones the page came with (a sample's)
+  function blocks() {
+    if (LOG.length || T.noScan) return LOG.filter(function (b) { return Date.now() - new Date(b.at).getTime() < 864e5; }).map(function (b) { var d = new Date(b.at); return [d.getHours() + d.getMinutes() / 60, b.min]; });
+    return SEED.blocks;
+  }
+  // the median block with each sound, from your own log
+  function soundStat(s) {
+    var m = LOG.filter(function (b) { return b.sound === s.id; }).map(function (b) { return b.min; }).sort(function (a, b) { return a - b; });
+    return m.length ? { median: m[Math.floor(m.length / 2)], n: m.length } : LOG.length ? { median: 0, n: 0 } : { median: s.median || 0, n: s.n || 0 };
+  }
 
   // ------------------------------------------------------------ focus: a session clock and sound made on the device
   var fo = { running: false, start: 0, elapsed: 0, target: 50 * 60, sound: 'none', vol: 0.5, ctx: null, gain: null, nodes: [], lock: null };
@@ -243,7 +252,7 @@
   }
   T.focusRunning = function () { return fo.running; };
   T.toggleFocus = function () {
-    if (fo.running) { fo.elapsed += (Date.now() - fo.start) / 1000; fo.running = false; stopSound(); if (fo.lock) { try { fo.lock.release(); } catch (e) { /* gone */ } fo.lock = null; } }
+    if (fo.running) { var ran = (Date.now() - fo.start) / 1000; logBlock(fo.start, ran, fo.sound); fo.elapsed += ran; fo.running = false; stopSound(); if (fo.lock) { try { fo.lock.release(); } catch (e) { /* gone */ } fo.lock = null; } }
     else {
       fo.running = true; fo.start = Date.now();
       if (fo.sound === 'own' && own.el) { var pp = own.el.play(); if (pp && pp.catch) pp.catch(function () { /* needs a tap */ }); }
@@ -273,15 +282,15 @@
       if (h % 6 === 0) { var tp = pt(R + 19, h); svg.appendChild(sv('text', { class: 'dl-t', x: tp[0], y: tp[1], dy: '.35em' }, T.pad(h))); }
     }
     // your commit hours, real, as radial ticks inside the ring
-    var mx = Math.max.apply(null, G.hours_ist);
+    var mx = Math.max.apply(null, G.hours_ist), bks = blocks();
     G.hours_ist.forEach(function (n, hh) {
       if (!n) return;
       var len = 6 + 34 * n / mx, p0 = pt(R - 10, hh + 0.5), p1 = pt(R - 10 - len, hh + 0.5);
-      svg.appendChild(sv('line', { class: 'dl-commit', x1: p0[0], y1: p0[1], x2: p1[0], y2: p1[1] }, sv('title', null, T.pad(hh) + ':00, ' + T.plural(n, 'commit') + ' since May')));
+      svg.appendChild(sv('line', { class: 'dl-commit', x1: p0[0], y1: p0[1], x2: p1[0], y2: p1[1] }, sv('title', null, T.pad(hh) + ':00, ' + T.plural(n, 'commit') + ' since ' + T.since)));
     });
-    // focus blocks in the last day (sample until the headset is connected)
+    // focus blocks in the last day
     var tot = 0, longest = 0;
-    SEED.blocks.forEach(function (bk) {
+    bks.forEach(function (bk) {
       // a block belongs to the last 24 hours, so a block from yesterday evening still shows after midnight
       var ago = ((nowH - bk[0]) % 24 + 24) % 24, h0 = bk[0], h1 = bk[0] + Math.min(bk[1] / 60, ago);
       if (h1 <= h0) return;
@@ -302,7 +311,7 @@
     svg.appendChild(sv('circle', { class: 'dl-hub', r: 3 }));
     host.appendChild(svg);
     void start;
-    T.$('#dialCap').textContent = SEED.blocks.length + ' focus blocks in the last 24 hours, ' + Math.floor(tot / 60) + ' h ' + (tot % 60) + ' min, longest ' + longest + '. Ticks inside are your usual commit hours.';
+    T.$('#dialCap').textContent = (bks.length ? T.plural(bks.length, 'focus block') + ' in the last 24 hours, ' + (tot >= 60 ? Math.floor(tot / 60) + ' h ' : '') + (tot % 60) + ' min, longest ' + longest + '.' : 'No focus block in the last 24 hours.') + (T.noScan ? '' : ' Ticks inside are your usual commit hours.');
   };
 
   var own = { url: null, el: null, name: '' };
@@ -322,14 +331,18 @@
     } catch (e) { T.toast('That file did not play here.'); }
   }
 
+  // beside each sound, how long your blocks usually run with it, once there is something to say
+  function paintSounds() {
+    var st = {}, mx = 0; SEED.sounds.forEach(function (s) { st[s.id] = soundStat(s); mx = Math.max(mx, st[s.id].median); });
+    T.$$('#sounds .snd').forEach(function (b) { var x = st[b.getAttribute('data-id')]; if (!x) return; b.querySelector('.snd-b i').style.width = (mx ? x.median / mx * 100 : 0) + '%'; b.querySelector('.snd-v').textContent = x.n ? x.median + ' min, n ' + x.n : ''; });
+  }
   T.renderFocus = function () {
     var list = T.$('#sounds');
     T.renderDial();
     if (!list.children.length) {
-      var mx = 0; SEED.sounds.forEach(function (s) { mx = Math.max(mx, s.median); });
       SEED.sounds.forEach(function (s) {
         var b = el('button', { class: 'snd', 'aria-pressed': String(fo.sound === s.id), data: { id: s.id } }, el('i', { class: 'snd-o' }), el('span', { class: 'snd-n' }, s.name),
-          el('span', { class: 'snd-b' }, el('i', { style: { width: (s.median / mx * 100) + '%' } })), el('span', { class: 'snd-v' }, s.median + ' min, n ' + s.n));
+          el('span', { class: 'snd-b' }, el('i')), el('span', { class: 'snd-v' }));
         b.addEventListener('click', function () {
           fo.sound = s.id;
           T.$$('#sounds .snd').forEach(function (x) { x.setAttribute('aria-pressed', String(x.getAttribute('data-id') === s.id)); });
@@ -347,6 +360,7 @@
       var v = T.$('#vol');
       v.addEventListener('input', function () { fo.vol = v.value / 100; if (fo.gain) fo.gain.gain.value = fo.vol * fo.vol; if (own.el) own.el.volume = fo.vol; });
       setInterval(paintFocus, 1000);
+      paintSounds();
     }
     paintFocus();
   };

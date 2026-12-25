@@ -56,6 +56,7 @@
   T.resumeModel = model;
   T.resumeSummary = function () {
     var m = model();
+    if (T.noScan) return T.plural(m.inFlight.length, 'task') + ' in flight, ' + T.plural(m.passed.length, 'date') + ' passed with something open. ' + (m.picks[0] ? 'Start with: ' + m.picks[0].t + '.' : 'Nothing waits on you.');
     return (m.lastDay ? 'Your last commit in the scan was on ' + T.dm(m.lastDay) + ', ' + T.plural(m.away, 'day') + ' ago. ' : '') +
       'Since then agents made ' + T.plural(m.agentCommits, 'commit') + ' across ' + T.plural(m.repos, 'repo') + ' and ' + T.plural(m.merged.length, 'pull request') + ' merged. ' +
       T.plural(m.inFlight.length, 'task') + ' in flight, ' + T.plural(m.stalled.length, 'gate') + ' stalled, ' + T.plural(m.passed.length, 'date') + ' passed with sends open. ' +
@@ -72,6 +73,7 @@
     var m = model();
     T.clear(host);
     // away
+    if (!T.noScan) {
     var away = el('section', { class: 'rs-sec' });
     away.appendChild(el('h3', { class: 'mod-t' }, 'While you were away'));
     var big = el('p', { class: 'rs-big' });
@@ -82,9 +84,11 @@
       (m.merged.length ? ', the last “' + m.merged[0].title + '” in ' + T.projectName(m.merged[0].p) : '') + '. ' +
       'The scan itself is from ' + T.dm(m.scanAt) + (m.scanAge > 2 ? ', ' + T.plural(m.scanAge, 'day') + ' ago; what happened after it is not here yet.' : '.')));
     host.appendChild(away);
+    }
     // pick up here
     var pk = el('section', { class: 'rs-sec' });
     pk.appendChild(el('h3', { class: 'mod-t' }, 'Pick up here'));
+    if (!m.picks.length) pk.appendChild(el('p', { class: 'rs-p' }, 'Nothing is in flight and nothing waits. A task you move to In progress shows up here when you come back.'));
     m.picks.forEach(function (p) {
       var r = el('div', { class: 'rs-pick' });
       r.appendChild(el('span', { class: 'rs-k' }, p.k));
@@ -100,7 +104,7 @@
     var ul = el('div', { class: 'rows' });
     m.inFlight.forEach(function (t) {
       var who = t.agent === 'you' ? 'you' : (T.E.get('a:' + t.agent) || {}).name || t.agent;
-      ul.appendChild(row(t.title, T.projectName(t.p) + ', ' + t.status + ', ' + who + (t.real ? '' : ', example'), function (ev) { T.openTask(t.id, ev.currentTarget); }, t.status));
+      ul.appendChild(row(t.title, T.projectName(t.p) + ', ' + t.status + ', ' + who, function (ev) { T.openTask(t.id, ev.currentTarget); }, t.status));
     });
     fl.appendChild(ul);
     if (m.branches.length) {
@@ -143,8 +147,9 @@
       if (!a || !(touched[p.id] || p.state === 'active' && T.recentCommits(p.id) > 0)) return;
       wl.appendChild(el('button', { class: 'rs-w', on: { click: function () { T.setLens('p:' + p.id); } } }, el('b', null, p.name), el('span', null, a)));
     });
+    if (!wl.children.length) wl.appendChild(el('p', { class: 'rs-p' }, 'Say what a project is for when you add it, and it is here when you have been away.'));
     why.appendChild(wl);
-    why.appendChild(el('p', { class: 'rs-p quiet' }, 'From the constellation registry, in your own words. Everything else that is yours to pick up is on the board and in Releases.'));
+    why.appendChild(el('p', { class: 'rs-p quiet' }, 'In your own words, from each project. Everything else that is yours to pick up is on the board and in Releases.'));
     host.appendChild(why);
     if (T.renderAudit) T.renderAudit(host);
   };

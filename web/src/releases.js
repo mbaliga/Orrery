@@ -8,7 +8,7 @@
   var T = window.T, G = T.G, S = T.S, SEED = T.SEED, E = T.E, el = T.el;
   var DAY = 864e5;
 
-  // connectors that could tick the api steps; none is connected in this build
+  // what a store knows could be read from its own API one day; none is read today, so those steps are yours to mark
   T.CONNECTORS = {
     play: { name: 'Play Console', on: false, how: 'A service account you make in Google Cloud and invite in the Console. The nightly Action reads tracks, listings and images; nothing is written.' },
     asc: { name: 'App Store Connect', on: false, how: 'A team API key. Needs the paid Apple Developer Program.' },
@@ -68,7 +68,7 @@
     }
     if (t.id === 'web') { var pg = (SEED.pages || {})[pid]; if (pg) return { word: 'live', n: 1, live: true, url: pg }; }
     if (t.research === 'required') return { word: 'spec research required', n: 0, stub: true };
-    return { word: T.CONNECTORS[t.api] ? 'no record; ' + T.CONNECTORS[t.api].name + ' not connected' : 'no record', n: 0, unknown: true };
+    return { word: 'no record yet', n: 0, unknown: true };
   }
   function stepState(pid, t, step, x, st) {
     var manual = T.store.get(markKey(pid, t.id, step.id), null);
@@ -97,8 +97,7 @@
     }
     if (step.evidence === 'api') {
       if (st.live) return { done: true, src: 'listed, so complete' };
-      var c = T.CONNECTORS[t.api];
-      return { done: null, src: c ? c.name + ' not connected' : 'no connector' };
+      return { done: null, src: 'yours to mark' };
     }
     return { done: null, src: 'yours to mark' };
   }
@@ -126,7 +125,7 @@
   // one line, for Ask
   T.releaseSummary = function (pid) {
     var rs = T.releasesFor(pid);
-    if (!rs.length) return T.projectName(pid) + ' ships nowhere yet: no platform in its scan and no date on the board.';
+    if (!rs.length) return T.projectName(pid) + ' ships nowhere yet: it has no platform and no date.';
     return rs.map(function (r) { return r.t.name + ': ' + r.st.word + (r.total ? ', ' + r.done + ' of ' + r.total + ' steps met' + (r.unknown ? ', ' + r.unknown + ' unknown' : '') : ''); }).join('. ') + '.';
   };
 
@@ -211,12 +210,11 @@
       rows.push({ p: p, rs: rs, next: urgency(rs), k: rs.reduce(function (a, r) { return a + r.k; }, 0) / rs.length });
     });
     rows.sort(function (a, b) { return (a.next || 9e15) - (b.next || 9e15) || b.k - a.k; });
-    var off = Object.keys(T.CONNECTORS).filter(function (k) { return !T.CONNECTORS[k].on; }).map(function (k) { return T.CONNECTORS[k].name; });
     T.clear(sum);
+    T.$('#m-rel').classList.toggle('none', !rows.length);
     sum.appendChild(el('b', null, T.plural(live, 'thing') + ' live'));
     sum.appendChild(document.createTextNode(', ' + mid + ' part way, ' + none + ' not started' + (waiting ? ', ' + T.plural(waiting, 'gate') + ' on you' : '') + '. '));
-    sum.appendChild(document.createTextNode(off.length ? 'Not connected: ' + T.list(off, 4) + ', so what the stores know is marked unknown, not assumed. ' : ''));
-    sum.appendChild(el('button', { class: 'hud-l', on: { click: function () { T.openSettings('connect'); } } }, 'connectors'));
+    sum.appendChild(document.createTextNode('What only a store knows is hatched as unknown until you mark it. '));
     T.$('#relN').textContent = String(rows.length);
     var byCluster = {};
     rows.forEach(function (r) { (byCluster[r.p.cluster] = byCluster[r.p.cluster] || []).push(r); });
@@ -243,6 +241,6 @@
       });
       host.appendChild(g);
     });
-    if (!rows.length) host.appendChild(el('p', { class: 'empty' }, 'Nothing in this lens ships anywhere yet.'));
+    if (!rows.length) host.appendChild(el('p', { class: 'empty' }, S.lens ? 'Nothing in this lens ships anywhere yet.' : 'Nothing ships anywhere yet. Give a project the platforms it runs on, and what each store asks for appears here.'));
   };
 })();
