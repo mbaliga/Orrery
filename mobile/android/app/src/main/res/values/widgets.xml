@@ -21,7 +21,7 @@
     <string name="ow_add_about">A new task, date or note</string>
 
     <string name="ow_set_up">Set up</string>
-    <string name="ow_set_up_body">Open Orrery to begin a workspace</string>
+    <string name="ow_set_up_body">Begin in Orrery</string>
     <string name="ow_trouble">Refresh</string>
     <string name="ow_trouble_body">Open Orrery to refresh this</string>
     <string name="ow_nothing">Nothing</string>
@@ -33,8 +33,8 @@
     <string name="ow_dates_none">No date ahead</string>
     <string name="ow_board_none">No open tasks</string>
     <string name="ow_focus_none">No focus block</string>
-    <string name="ow_sky_none">No projects yet</string>
-    <string name="ow_measures_none">Bring a day file in Settings, Data</string>
+    <string name="ow_sky_none">No project</string>
+    <string name="ow_measures_none">Import in Settings</string>
 
     <!-- 30 Dec, 14:05 -->
     <string name="ow_day_time">%1$s, %2$s</string>
