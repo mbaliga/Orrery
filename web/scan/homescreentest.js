@@ -27,5 +27,6 @@ s = h.summary(Object.assign({}, full, { own: false }));
 ok(!s.own && !s.needs && !s.plan && !s.dates && !s.board && !s.sky && !/ferry|Lantern|harbour/.test(JSON.stringify(s)), 'without a workspace of your own nothing of the sample goes out');
 s = h.summary(Object.assign({}, full, { gates: Array.from({ length: 40 }, () => ({ title: 'x'.repeat(500) })), projects: Array.from({ length: 300 }, (_, i) => ({ group: i, open: i, doing: false })) }));
 ok(s.needs.n === 40 && s.needs.list.length === 12 && s.needs.list[0].t.length === 120 && s.sky.n === 300 && s.sky.list.length === 60 && JSON.stringify(s).length < 60000, 'long lists are cut and still counted');
+ok(['import:google-fit', 'import:csv', 'orrery', null].map(h.source).join('|') === 'Google Fit|a file|orrery|', 'where a figure came from, in words');
 ok(h.place('board') === 'board' && ['', 'Board', 'javascript:1', 'board:1', null, undefined, {}].every(x => h.place(x) === ''), 'a press opens only what is on the list');
 process.exit(fail ? 1 : 0);

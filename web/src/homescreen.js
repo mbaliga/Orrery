@@ -35,9 +35,11 @@
     out.fortnight = t && t.days.some(function (d) { return d.v != null; }) ? { k: t.key, v: String(t.text), src: line(t.src), day: t.day, to: t.to, days: t.days.map(function (d) { return d.v == null ? -1 : one(d.v); }) } : null;
     return out;
   }
+  // where a figure came from, as people write it
+  function source(s) { s = String(s || '').replace('import:', ''); return s === 'csv' || s === 'json' ? 'a file' : s === 'orrery' ? s : s.replace(/-/g, ' ').replace(/\b[a-z]/g, function (x) { return x.toUpperCase(); }); }
   function place(what) { return PLACES.indexOf(what) >= 0 ? what : ''; }
 
-  var core = { summary: summary, place: place, PLACES: PLACES };
+  var core = { summary: summary, place: place, source: source, PLACES: PLACES };
   if (typeof module !== 'undefined' && module.exports) { module.exports = core; return; }
 
   var T = window.T, G = T.G, S = T.S, SEED = T.SEED, last = '', timer = 0;
@@ -64,7 +66,7 @@
     if (day) f.measures = { day: day, list: keys.filter(function (key) { return T.metricGet(day, key); }).map(function (key) { return { key: key, text: T.METRICS[key].fmt(T.metricGet(day, key).v) }; }) };
     for (var i = 0; i < keys.length; i++) {
       var days = T.metricSeries(keys[i], 14), got = days.filter(function (r) { return r.v != null; }).pop(); if (!got) continue;
-      f.fortnight = { key: keys[i], days: days, day: got.day, to: days[13].day, text: T.METRICS[keys[i]].fmt(got.v), src: String(got.src || '').replace('import:', '').replace(/-/g, ' ') }; break;
+      f.fortnight = { key: keys[i], days: days, day: got.day, to: days[13].day, text: T.METRICS[keys[i]].fmt(got.v), src: source(got.src) }; break;
     }
     return f;
   }

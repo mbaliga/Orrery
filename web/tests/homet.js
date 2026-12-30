@@ -35,7 +35,7 @@ const shell = platform => `window.__calls=[];window.__press='';window.OrreryNati
   ok(all.length <= 3, 'four changes in a row go out together: ' + all.length);
   ok(w.needs.n === 1 && w.needs.list[0].t === 'Choose the ferry timetable' && w.needs.list[0].at > Date.now(), 'the decision that waits, with the day it is needed by');
   ok(w.plan.n === 2 && w.plan.cap > 0 && w.plan.list.some(x => x.k === 'gate'), 'the day\u2019s plan: ' + JSON.stringify(w.plan)); ok(w.dates.n === 1 && w.dates.list[0].open === 1, 'the date and what is open for it');
-  ok(w.board.doing === 1 && w.board.ready === 1, 'the board'); ok(w.measures.list[0].v === '6,240' && w.fortnight.src === 'garmin' && w.fortnight.days[13] === 6240 && w.fortnight.days[0] === -1, 'the measures');
+  ok(w.board.doing === 1 && w.board.ready === 1, 'the board'); ok(w.measures.list[0].v === '6,240' && w.fortnight.src === 'Garmin' && w.fortnight.days[13] === 6240 && w.fortnight.days[0] === -1, 'the measures');
   await p.evaluate(() => { T.emit('tasks'); T.emit('plan'); T.emit('sync'); }); await p.waitForTimeout(1000); ok((await written(p)).length === all.length, 'nothing goes out when nothing it says has changed');
   await p.evaluate(() => T.setLens('n:build')); await p.evaluate(() => T.emit('plan')); await p.waitForTimeout(1000); ok((await written(p)).length === all.length, 'the lens is a way of looking, not a change'); await p.evaluate(() => T.setLens(null));
 

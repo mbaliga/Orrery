@@ -1,8 +1,10 @@
 package com.asoc.orrery;
 
 import android.app.PendingIntent;
+import android.appwidget.AppWidgetManager;
 import android.content.Context;
 import android.content.Intent;
+import android.os.Bundle;
 import android.text.format.DateFormat;
 import com.asystemofcells.widgetkit.Face;
 import com.asystemofcells.widgetkit.KitWidget;
@@ -127,6 +129,17 @@ public final class OrreryWidgets {
     }
 
     abstract static class Base extends KitWidget {
+        /** A list needs its width: titles in a narrow one stand alone, without the mark and the day beside them. */
+        static boolean narrow(Context c, int id) { int w = room(c, id, AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH); return w > 0 && w < 200; }
+        /** One line and nothing else. */
+        static boolean low(Context c, int id) { int h = room(c, id, AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT); return h > 0 && h < 76; }
+        private static int room(Context c, int id, String side) {
+            Bundle b = id == 0 ? null : AppWidgetManager.getInstance(c).getAppWidgetOptions(id);
+            return b == null ? 0 : b.getInt(side);
+        }
+        /** Someone made it wider or narrower. */
+        @Override public void onAppWidgetOptionsChanged(Context c, AppWidgetManager m, int id, Bundle options) { onUpdate(c, m, new int[] { id }); }
+
         @Override protected Face trouble(Context c) {
             return plain(c, R.string.app_name, R.drawable.ow_sky, "app").title(c.getString(R.string.ow_trouble)).body(c.getString(R.string.ow_trouble_body));
         }
@@ -149,15 +162,17 @@ public final class OrreryWidgets {
                 f.title(c.getString(R.string.ow_waiting, n)).body(soon > 0 ? c.getString(R.string.ow_nearest, day(c, soon)) : c.getString(R.string.ow_no_day));
                 return showPad(c, f, id, false, R.string.ow_show_titles, R.string.ow_hide_titles);
             }
-            f.label(c.getString(R.string.ow_named_count, c.getString(R.string.ow_needs), n));
-            for (int i = 0; i < l.length(); i++) f.row(new Face.Row(item(l, i).optString("t"), "", day(c, item(l, i).optLong("at")), R.drawable.ow_gate, null));
-            return showPad(c, speakRows(f, f.label), id, true, R.string.ow_show_titles, R.string.ow_hide_titles);
+            String count = c.getString(R.string.ow_named_count, f.label, n);
+            if (!large(c)) f.label(count);
+            boolean narrow = narrow(c, id);
+            for (int i = 0; i < l.length(); i++) f.row(new Face.Row(item(l, i).optString("t"), "", narrow ? "" : day(c, item(l, i).optLong("at")), 0, null));
+            return showPad(c, speakRows(f, count), id, true, R.string.ow_show_titles, R.string.ow_hide_titles);
         }
         @Override protected Face sample(Context c) {
             Face f = plain(c, R.string.ow_needs, R.drawable.ow_gate, "needs");
             long at = System.currentTimeMillis();
             String[] t = c.getResources().getStringArray(R.array.ow_sample_needs);
-            for (int i = 0; i < t.length; i++) f.row(new Face.Row(t[i], "", day(c, at + (2 + 3L * i) * 86400000L), R.drawable.ow_gate, null));
+            for (int i = 0; i < t.length; i++) f.row(new Face.Row(t[i], "", day(c, at + (2 + 3L * i) * 86400000L), 0, null));
             f.label(c.getString(R.string.ow_named_count, c.getString(R.string.ow_needs), t.length));
             return showPad(c, f, 0, true, R.string.ow_show_titles, R.string.ow_hide_titles);
         }
@@ -192,7 +207,8 @@ public final class OrreryWidgets {
                 return showPad(c, f, id, false, R.string.ow_show_titles, R.string.ow_hide_titles);
             }
             if (!large(c)) f.label(c.getString(R.string.ow_n_on_day, n, day(c, at)));
-            for (int i = 0; i < l.length(); i++) f.row(new Face.Row(item(l, i).optString("t"), "", day(c, item(l, i).optLong("at")), glyph(item(l, i).optString("k")), null));
+            boolean narrow = narrow(c, id);
+            for (int i = 0; i < l.length(); i++) f.row(new Face.Row(item(l, i).optString("t"), "", narrow ? "" : day(c, item(l, i).optLong("at")), narrow ? 0 : glyph(item(l, i).optString("k")), null));
             return showPad(c, speakRows(f, c.getString(R.string.ow_n_on_day, n, day(c, at)) + ". " + slots), id, true, R.string.ow_show_titles, R.string.ow_hide_titles);
         }
         @Override protected Face sample(Context c) {
@@ -224,6 +240,7 @@ public final class OrreryWidgets {
                 speakRows(f, f.label + ". " + f.title);
                 return showPad(c, f, id, false, R.string.ow_show_titles, R.string.ow_hide_titles);
             }
+            if (narrow(c, id)) return showPad(c, f.title(item(l, next).optString("t")).body(day(c, at[next])), id, true, R.string.ow_show_titles, R.string.ow_hide_titles);
             f.label(c.getString(R.string.ow_named_count, c.getString(R.string.ow_dates_ahead), n));
             for (int i = next; i < at.length; i++) f.row(new Face.Row(item(l, i).optString("t"), "", day(c, at[i]), item(l, i).optInt("open") > 0 ? R.drawable.ow_brief : R.drawable.ow_work, null));
             return showPad(c, speakRows(f, f.label), id, true, R.string.ow_show_titles, R.string.ow_hide_titles);
@@ -334,7 +351,14 @@ public final class OrreryWidgets {
                 return showPad(c, f, id, false, R.string.ow_show_figures, R.string.ow_hide_figures);
             }
             for (int i = 0; i < l.length(); i++) row(c, f, item(l, i).optString("k"), item(l, i).optString("v"));
-            return showPad(c, speakRows(f.label(day), day), id, true, R.string.ow_show_figures, R.string.ow_hide_figures);
+            speakRows(f.label(day), day);
+            if (!f.rows.isEmpty() && (low(c, id) || (narrow(c, id) && large(c)))) {                // room for the first alone
+                Face.Row r = f.rows.get(0);
+                f.rows.clear();
+                if (low(c, id)) f.title(c.getString(R.string.ow_name_figure, r.title, r.trail));
+                else f.label(r.title).title(r.trail).body(day);
+            }
+            return showPad(c, f, id, true, R.string.ow_show_figures, R.string.ow_hide_figures);
         }
         @Override protected Face sample(Context c) {
             Face f = plain(c, R.string.ow_measures, R.drawable.ow_measure, "measures").label(day(c, System.currentTimeMillis()));
@@ -345,9 +369,7 @@ public final class OrreryWidgets {
         }
         private static void row(Context c, Face f, String key, String text) {
             int name = measure(key);
-            if (name == 0 || text.isEmpty()) return;
-            // large text on a narrow widget has no room for a name and a figure side by side
-            f.row(large(c) ? new Face.Row(text, c.getString(name), "", 0, null) : new Face.Row(c.getString(name), "", text, 0, null));
+            if (name != 0 && !text.isEmpty()) f.row(new Face.Row(c.getString(name), "", text, 0, null));
         }
     }
 
@@ -374,7 +396,7 @@ public final class OrreryWidgets {
         }
         private Face figure(Context c, int id, int name, String day, String text, String from, double[] days) {
             String n = c.getString(name), both = c.getString(R.string.ow_named_day, n, day);
-            Face f = plain(c, R.string.ow_fortnight, R.drawable.ow_measure, "measures").label(large(c) || both.length() > 14 ? day : both).title(text).body(from)
+            Face f = plain(c, R.string.ow_fortnight, R.drawable.ow_measure, "measures").label(large(c) || both.length() > 14 ? n : both).title(text).body(from)
                 .art(new WidgetArt.Fortnight(c, days)).says(both + ". " + text + (from.isEmpty() ? "" : ". " + from));
             return showPad(c, f, id, true, R.string.ow_show_figures, R.string.ow_hide_figures);
         }

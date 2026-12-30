@@ -67,6 +67,8 @@
     <plurals name="ow_projects"><item quantity="one">%d project</item><item quantity="other">%d projects</item></plurals>
     <plurals name="ow_moving"><item quantity="one">%d has work in progress</item><item quantity="other">%d have work in progress</item></plurals>
     <plurals name="ow_measures_kept"><item quantity="one">%d measure</item><item quantity="other">%d measures</item></plurals>
+    <!-- Steps 7,240 -->
+    <string name="ow_name_figure">%1$s %2$s</string>
     <string name="ow_name_until">%1$s, to %2$s</string>
     <string name="ow_from">From %s</string>
     <string name="ow_counted_here">Counted while Orrery is open</string>
