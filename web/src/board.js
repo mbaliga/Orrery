@@ -381,6 +381,7 @@
     }
   };
   // the date of the nearest dated item that waits on this gate
+  T.soonestDownstream = soonestDownstream;
   function soonestDownstream(id) {
     var best = 0, seen = {};
     (function walk(x) {

@@ -55,7 +55,7 @@ KIT_SRC = next((d for d in [os.path.join(HERE, "..", "..", "..", "..", "..", "..
 def read_kit(name):
     with open(os.path.join(KIT_SRC, name), encoding="utf-8") as f:
         return f.read()
-JS = ["wsfiles.js", "host.js", "sync.js", "graph.js", "seed.js", "userdata.js", "wsload.js", "core.js", "shell.js", "sfx.js", "rhythm.js", "board.js", "plan.js", "deps.js", "horizon.js", "pulse.js", "concentration.js", "space.js", "ask.js", "sky.js", "look.js", "settings.js", "year.js", "runway.js", "dial.js", "body.js", "widgets.js", "usage.js", "providers.js", "compile.js", "recall.js", "desk.js", "map.js", "bridge.js", "targets.js", "releases.js", "audit.js", "resume.js", "workspace.js", "wspage.js", "wsui.js", "app.js"]
+JS = ["wsfiles.js", "host.js", "sync.js", "graph.js", "seed.js", "userdata.js", "wsload.js", "core.js", "shell.js", "sfx.js", "rhythm.js", "board.js", "plan.js", "deps.js", "horizon.js", "pulse.js", "concentration.js", "space.js", "ask.js", "sky.js", "look.js", "settings.js", "year.js", "runway.js", "dial.js", "body.js", "widgets.js", "usage.js", "providers.js", "compile.js", "recall.js", "desk.js", "map.js", "bridge.js", "targets.js", "releases.js", "audit.js", "resume.js", "workspace.js", "wspage.js", "wsui.js", "homescreen.js", "app.js"]
 SAMPLE = data_file("graph.js").endswith(".sample.js")  # no data of your own was found: the page is a sample
 script = ("window.ORRERY_BUILD = {sample: " + ("true" if SAMPLE else "false") + ", version: \"" + VERSION + "\"};\n" + "\n".join(read_kit(k) for k in KIT) + "\n" + "\n".join(read(j) for j in JS)).replace("</script", "<\\/script")
 # keep a vendored snapshot beside the sources so the build works without the sibling checkout

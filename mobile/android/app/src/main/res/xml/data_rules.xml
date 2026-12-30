@@ -11,5 +11,8 @@
     </cloud-backup>
     <device-transfer>
         <exclude domain="sharedpref" path="orrery_secrets.xml" />
+        <!-- which home screen widgets show their titles: the numbers mean other widgets on another phone -->
+        <exclude domain="sharedpref" path="widget_kit.xml" />
+        <exclude domain="sharedpref" path="widget_kit_previews.xml" />
     </device-transfer>
 </data-extraction-rules>

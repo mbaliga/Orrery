@@ -24,6 +24,8 @@ A shell without Capacitor sets `window.OrreryNative = { platform, call(method, p
 | `mirrorWrite` | `{ text }`: the workspace, kept outside the web view's storage; empty text removes it | |
 | `mirrorRead` | | `{ text }` |
 | `saveFile` | `{ name, mime, base64 }`: through the system's own dialog | `{ saved }` |
+| `widgetsWrite` | `{ text }`: what the home screen widgets may say, Android only ([docs](../docs/WIDGETS.md)) | |
+| `widgetsPress` | Android only | `{ what }`: the word of the last press on a widget, once |
 
 A refusal rejects with a sentence a person can read. Back is `T.back()` in the page: it closes what is on top and says whether it did.
 

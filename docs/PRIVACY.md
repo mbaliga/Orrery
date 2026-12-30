@@ -13,6 +13,9 @@ the app's own storage, which other apps cannot read. Removing the app removes it
 backup you set up with Apple. On Android the app leaves itself out of cloud backups; moving to a new phone carries the workspace
 over, without the token.
 
+On Android, home screen widgets draw from a short summary the app keeps in its own storage. They show counts and days; titles and
+your body's figures appear only after you press Show on that widget. The summary never leaves the device and is in no backup.
+
 ## What leaves your device, and only when you turn it on
 
 | what you turn on | what is sent | to whom |

@@ -5,6 +5,6 @@ cd "$(dirname "$0")/.." && mkdir -p shots
 bad=0
 run() { local dir=$1 t=$2 out; out=$(cd "$dir" && timeout 600 node "$t" 2>&1); local code=$?
   if [ $code -ne 0 ] || grep -Eq "FAIL|PAGEERROR|TypeError|ReferenceError" <<<"$out"; then echo "✗ $t"; echo "$out" | sed 's/^/    /' | tail -80; bad=$((bad+1)); else echo "✓ $t ($(grep -c '^ok' <<<"$out") checks)"; fi; }
-for t in wsfilestest synctest wsloadtest usagetest providertest bridgetest concentrationtest; do run scan "$t.js"; done
-[ "$1" = "node" ] || for t in owntest repotest workspacetest btest rtest deskt mtest xtest stest kanbantest usagetest-browser dtest gtest glost; do run tests "$t.js"; done
+for t in wsfilestest synctest wsloadtest usagetest providertest bridgetest concentrationtest homescreentest; do run scan "$t.js"; done
+[ "$1" = "node" ] || for t in homet owntest repotest workspacetest btest rtest deskt mtest xtest stest kanbantest usagetest-browser dtest gtest glost; do run tests "$t.js"; done
 [ $bad -eq 0 ] && echo "all green" || { echo "$bad failing"; exit 1; }

@@ -29,6 +29,35 @@ public class OrreryShellPlugin extends Plugin {
     @Override
     public void load() {
         secrets = new Secrets(getContext());
+        pressed = OrreryWidgets.asked(getActivity() == null ? null : getActivity().getIntent());
+        OrreryWidgets.start(getContext());
+    }
+
+    // ---- home screen widgets (docs/WIDGETS.md): the page leaves a summary behind, and asks what a press on one wanted
+
+    private String pressed;
+
+    @Override
+    protected void handleOnNewIntent(Intent intent) {
+        super.handleOnNewIntent(intent);
+        String what = OrreryWidgets.asked(intent);
+        if (what == null) return;
+        pressed = what;
+        getBridge().eval("window.T && T.widgetPress && T.widgetPress()", null);   // a page still starting asks by itself
+    }
+
+    @PluginMethod
+    public void widgetsWrite(PluginCall call) {
+        if (OrreryWidgets.keep(getContext(), call.getString("text", ""))) call.resolve();
+        else call.reject("the widgets' summary could not be written");
+    }
+
+    @PluginMethod
+    public void widgetsPress(PluginCall call) {
+        JSObject r = new JSObject();
+        r.put("what", pressed == null ? "" : pressed);
+        pressed = null;
+        call.resolve(r);
     }
 
     @PluginMethod

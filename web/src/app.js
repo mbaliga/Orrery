@@ -227,6 +227,7 @@
     paintLens();
     // a phone opens on the sky the first time; after that, wherever you left it
     if (!known(hash) && T.store.get('lean', S.mode === 'stack' && !T.noScan ? 'back' : 'in') === 'back') T.leanBack(false);
+    if (T.initHomescreen) T.initHomescreen();
     tickClock();
     setInterval(tickClock, 1000);
     setInterval(function () { T.renderToday(); T.renderHorizon(); T.renderHud(); T.renderDial(); T.renderAgents(); T.canopyRedraw(); }, 5 * 60 * 1000);
