@@ -159,7 +159,7 @@ public final class OrreryWidgets {
             if (v == WidgetFacts.View.EMPTY) return f.title(c.getString(R.string.ow_nothing)).body(c.getString(R.string.ow_needs_none));
             if (v == WidgetFacts.View.HIDDEN) {
                 long soon = item(l, 0).optLong("at");
-                f.title(c.getString(R.string.ow_waiting, n)).body(soon > 0 ? c.getString(R.string.ow_nearest, day(c, soon)) : c.getString(R.string.ow_no_day));
+                f.title(c.getString(R.string.ow_waiting, n)).figure().body(soon > 0 ? c.getString(R.string.ow_nearest, day(c, soon)) : c.getString(R.string.ow_no_day));
                 return showPad(c, f, id, false, R.string.ow_show_titles, R.string.ow_hide_titles);
             }
             String count = c.getString(R.string.ow_named_count, f.label, n);
@@ -202,7 +202,7 @@ public final class OrreryWidgets {
             double used = s.optDouble("used", 0), cap = s.optDouble("cap", 0);
             String of = c.getString(R.string.ow_of, WidgetFacts.slots(used), WidgetFacts.slots(cap)), slots = c.getString(R.string.ow_slots, of);
             if (v == WidgetFacts.View.HIDDEN) {
-                f.title(c.getString(R.string.ow_to_do, n)).progress(WidgetFacts.taken(used, cap)).row(new Face.Row(c.getString(R.string.ow_slots_name), "", of, 0, null))
+                f.title(c.getString(R.string.ow_to_do, n)).figure().progress(WidgetFacts.taken(used, cap)).row(new Face.Row(c.getString(R.string.ow_slots_name), "", of, 0, null))
                     .says(f.label + ". " + f.title + ". " + slots);
                 return showPad(c, f, id, false, R.string.ow_show_titles, R.string.ow_hide_titles);
             }
@@ -267,7 +267,7 @@ public final class OrreryWidgets {
             int n = doing + review + ready + backlog;
             if (n == 0) return f.title(c.getString(R.string.ow_nothing)).body(c.getString(R.string.ow_board_none));
             boolean big = large(c);
-            f.title(c.getString(R.string.ow_open, n));
+            f.title(c.getString(R.string.ow_open, n)).figure();
             row(f, c, big ? R.string.ow_doing_short : R.string.ow_doing, doing);
             row(f, c, big ? R.string.ow_review_short : R.string.ow_review, review);
             row(f, c, R.string.ow_ready_column, ready);
@@ -405,7 +405,7 @@ public final class OrreryWidgets {
     /** Ways in: a task, a date, a note. */
     public static final class Add extends Base {
         @Override protected Face face(Context c, int id) {
-            return plain(c, R.string.app_name, R.drawable.ow_plus, "task").title(c.getString(R.string.ow_new_task))
+            return plain(c, R.string.app_name, R.drawable.ow_plus, "task")
                 .pad(new Face.Pad(R.drawable.ow_plus, c.getString(R.string.ow_task), true, open(c, "task")))
                 .pad(new Face.Pad(R.drawable.ow_day, c.getString(R.string.ow_date), open(c, "date")))
                 .pad(new Face.Pad(R.drawable.ow_note, c.getString(R.string.ow_note), open(c, "note")));
