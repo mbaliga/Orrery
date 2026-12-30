@@ -181,12 +181,14 @@ public final class OrreryWidgets {
             WidgetFacts.View v = WidgetFacts.view(all.optBoolean("own"), n, shown(c, id));
             if (v == WidgetFacts.View.NOT_SET_UP) return setUp(c, R.string.ow_plan, R.drawable.ow_work);
             long at = WidgetFacts.noon(s.optString("day"), TimeZone.getDefault());
-            Face f = plain(c, R.string.ow_plan, R.drawable.ow_work, "today").label(large(c) ? day(c, at) : date(c, "EEEdMMM", at)).asOf(asOf(c, all));
+            Face f = plain(c, R.string.ow_plan, R.drawable.ow_work, "today").label(large(c) ? day(c, at) : date(c, "EEEdMMM", at))
+                .asOf(day(c, at).equals(day(c, all.optLong("at"))) ? time(c, all.optLong("at")) : asOf(c, all));
             if (v == WidgetFacts.View.EMPTY) return f.title(c.getString(R.string.ow_nothing)).body(c.getString(R.string.ow_plan_none));
             double used = s.optDouble("used", 0), cap = s.optDouble("cap", 0);
-            String slots = c.getString(R.string.ow_slots, WidgetFacts.slots(used), WidgetFacts.slots(cap));
+            String of = c.getString(R.string.ow_of, WidgetFacts.slots(used), WidgetFacts.slots(cap)), slots = c.getString(R.string.ow_slots, of);
             if (v == WidgetFacts.View.HIDDEN) {
-                f.title(c.getString(R.string.ow_to_do, n)).body(slots).progress(WidgetFacts.taken(used, cap));
+                f.title(c.getString(R.string.ow_to_do, n)).progress(WidgetFacts.taken(used, cap)).row(new Face.Row(c.getString(R.string.ow_slots_name), "", of, 0, null))
+                    .says(f.label + ". " + f.title + ". " + slots);
                 return showPad(c, f, id, false, R.string.ow_show_titles, R.string.ow_hide_titles);
             }
             if (!large(c)) f.label(c.getString(R.string.ow_n_on_day, n, day(c, at)));
@@ -216,8 +218,10 @@ public final class OrreryWidgets {
             if (next < 0) return f.title(c.getString(R.string.ow_none)).body(c.getString(R.string.ow_dates_none));
             if (!shown(c, id)) {
                 int open = item(l, next).optInt("open");
-                f.title(day(c, at[next])).body(c.getString(R.string.ow_day_time, date(c, "EEE", at[next]), time(c, at[next])) + "\n"
-                    + (open > 0 ? c.getString(R.string.ow_still_open, open) : c.getString(R.string.ow_ready)));
+                f.title(day(c, at[next]))
+                    .row(new Face.Row(large(c) ? time(c, at[next]) : c.getString(R.string.ow_day_time, date(c, "EEE", at[next]), time(c, at[next])), "", "", 0, null))
+                    .row(new Face.Row(open > 0 ? c.getString(R.string.ow_still_open, open) : c.getString(R.string.ow_ready), "", "", 0, null));
+                speakRows(f, f.label + ". " + f.title);
                 return showPad(c, f, id, false, R.string.ow_show_titles, R.string.ow_hide_titles);
             }
             f.label(c.getString(R.string.ow_named_count, c.getString(R.string.ow_dates_ahead), n));
@@ -298,7 +302,7 @@ public final class OrreryWidgets {
             String n = c.getResources().getQuantityString(R.plurals.ow_projects, projects, projects), o = c.getString(R.string.ow_open, openTasks);
             return plain(c, R.string.ow_sky, R.drawable.ow_sky, "sky").title(o).body(n)
                 .says(c.getString(R.string.ow_sky) + ". " + n + ", " + o + ". " + c.getResources().getQuantityString(R.plurals.ow_moving, on, on))
-                .fill(new WidgetArt.Sky(c, group, open, moving, c.getString(R.string.ow_named_day, n, o)));
+                .fill(new WidgetArt.Sky(c, group, open, moving, new String[] { n, o }));
         }
     }
 
@@ -326,7 +330,7 @@ public final class OrreryWidgets {
             if (l.length() == 0) return f.title(c.getString(R.string.ow_none)).body(c.getString(R.string.ow_measures_none));
             String day = day(c, WidgetFacts.noon(s.optString("day"), TimeZone.getDefault()));
             if (!shown(c, id)) {
-                f.title(c.getString(R.string.ow_hidden)).body(c.getResources().getQuantityString(R.plurals.ow_measures_kept, l.length(), l.length(), day));
+                f.label(day).title(c.getString(R.string.ow_hidden)).body(c.getResources().getQuantityString(R.plurals.ow_measures_kept, l.length(), l.length()));
                 return showPad(c, f, id, false, R.string.ow_show_figures, R.string.ow_hide_figures);
             }
             for (int i = 0; i < l.length(); i++) row(c, f, item(l, i).optString("k"), item(l, i).optString("v"));
@@ -376,14 +380,13 @@ public final class OrreryWidgets {
         }
     }
 
-    /** Ways in: a task, a date, a note, a question. */
+    /** Ways in: a task, a date, a note. */
     public static final class Add extends Base {
         @Override protected Face face(Context c, int id) {
-            return plain(c, R.string.app_name, R.drawable.ow_plus, "task").title(c.getString(R.string.ow_new_task)).body(c.getString(R.string.ow_add_body))
+            return plain(c, R.string.app_name, R.drawable.ow_plus, "task").title(c.getString(R.string.ow_new_task))
                 .pad(new Face.Pad(R.drawable.ow_plus, c.getString(R.string.ow_task), true, open(c, "task")))
                 .pad(new Face.Pad(R.drawable.ow_day, c.getString(R.string.ow_date), open(c, "date")))
-                .pad(new Face.Pad(R.drawable.ow_note, c.getString(R.string.ow_note), open(c, "note")))
-                .pad(new Face.Pad(R.drawable.ow_ask, c.getString(R.string.ow_ask), open(c, "ask")));
+                .pad(new Face.Pad(R.drawable.ow_note, c.getString(R.string.ow_note), open(c, "note")));
         }
         @Override protected Face sample(Context c) { return face(c, 0); }
     }

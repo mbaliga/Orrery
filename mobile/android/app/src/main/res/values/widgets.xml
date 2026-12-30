@@ -18,7 +18,7 @@
     <string name="ow_fortnight">Two weeks</string>
     <string name="ow_fortnight_about">Fourteen days of your first measure</string>
     <string name="ow_add">Add</string>
-    <string name="ow_add_about">A new task, date or note, or a question</string>
+    <string name="ow_add_about">A new task, date or note</string>
 
     <string name="ow_set_up">Set up</string>
     <string name="ow_set_up_body">Open Orrery to begin a workspace</string>
@@ -45,10 +45,14 @@
     <!-- 4 on 30 Dec -->
     <string name="ow_n_on_day">%1$d on %2$s</string>
     <string name="ow_waiting">%d waiting</string>
-    <string name="ow_nearest">The nearest by %s</string>
+    <string name="ow_nearest">First by %s</string>
     <string name="ow_no_day">None has a day</string>
     <string name="ow_to_do">%d to do</string>
-    <string name="ow_slots">%1$s of %2$s slots taken</string>
+    <string name="ow_slots_name">Slots</string>
+    <!-- 2.5 of 3 -->
+    <string name="ow_of">%1$s of %2$s</string>
+    <!-- 2.5 of 3 slots taken -->
+    <string name="ow_slots">%s slots taken</string>
     <string name="ow_dates_ahead">Dates</string>
     <string name="ow_still_open">%d still open</string>
     <string name="ow_ready">Ready</string>
@@ -62,7 +66,7 @@
     <plurals name="ow_blocks"><item quantity="one">%d block</item><item quantity="other">%d blocks</item></plurals>
     <plurals name="ow_projects"><item quantity="one">%d project</item><item quantity="other">%d projects</item></plurals>
     <plurals name="ow_moving"><item quantity="one">%d has work in progress</item><item quantity="other">%d have work in progress</item></plurals>
-    <plurals name="ow_measures_kept"><item quantity="one">%1$d measure, %2$s</item><item quantity="other">%1$d measures, %2$s</item></plurals>
+    <plurals name="ow_measures_kept"><item quantity="one">%d measure</item><item quantity="other">%d measures</item></plurals>
     <string name="ow_name_until">%1$s, to %2$s</string>
     <string name="ow_from">From %s</string>
     <string name="ow_counted_here">Counted while Orrery is open</string>
@@ -82,11 +86,9 @@
     <string name="ow_hide_figures">Hide figures</string>
     <string name="ow_start">Start a block</string>
     <string name="ow_new_task">New task</string>
-    <string name="ow_add_body">Or a date, a note, a question</string>
     <string name="ow_task">Task</string>
     <string name="ow_date">Date</string>
     <string name="ow_note">Note</string>
-    <string name="ow_ask">Ask</string>
 
     <!-- Made-up content for the launcher's widget list. -->
     <string-array name="ow_sample_needs"><item>Choose the ferry timetable</item><item>Approve the lamp order</item><item>Say yes to the hall</item></string-array>

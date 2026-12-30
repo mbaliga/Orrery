@@ -7,7 +7,7 @@
   'use strict';
   var MOST = 12, MARKS = 60, DAY = 864e5;
   // every place a widget can open; anything else is ignored
-  var PLACES = ['app', 'needs', 'today', 'time', 'board', 'sky', 'focus', 'start', 'measures', 'task', 'date', 'note', 'ask'];
+  var PLACES = ['app', 'needs', 'today', 'time', 'board', 'sky', 'focus', 'start', 'measures', 'task', 'date', 'note'];
 
   function line(s) { s = String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); return s.length > 120 ? s.slice(0, 119).trim() + '\u2026' : s; }
   function ms(at) { var t = at ? new Date(at).getTime() : 0; return t > 0 ? t : 0; }
@@ -98,7 +98,6 @@
     else if (what === 'today' || what === 'time' || what === 'board') T.setView(what);
     else if (what === 'measures') toSection('#m-widgets');
     else if (what === 'focus' || what === 'start') { toSection('#m-focus'); if (what === 'start' && !T.focusRunning()) T.toggleFocus(); }
-    else if (what === 'ask') T.openAsk('');
     else T.edit(what);
   }
   T.widgetPress = function () { return T.shell.call('widgetsPress').then(function (r) { go(r && r.what); }, function () {}); };

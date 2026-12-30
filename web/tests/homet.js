@@ -46,7 +46,7 @@ const shell = platform => `window.__calls=[];window.__press='';window.OrreryNati
   await press(p, 'focus'); ok(await top('#m-focus') < 700 && !(await at()).run, 'Focus opens on the clock and starts nothing');
   await press(p, 'start'); ok((await at()).run, 'Start a block starts one'); await press(p, 'start'); ok((await at()).run, 'and a second press does not stop it'); await p.evaluate(() => T.toggleFocus());
   await press(p, 'sky'); ok((await at()).lean, 'the sky leans back'); await press(p, 'today'); ok(!(await at()).lean && (await at()).v === 'today', 'and the plan leans in');
-  await press(p, 'ask'); ok((await at()).ask, 'Ask opens'); await press(p, 'task'); ok((await at()).sheet === 'A new task' && !(await at()).ask, 'Task opens its form'); await press(p, 'date'); ok((await at()).sheet === 'A new date', 'an untouched form gives way to the next');
+  await p.evaluate(() => T.openAsk('')); await press(p, 'task'); ok((await at()).sheet === 'A new task' && !(await at()).ask, 'Task opens its form, over whatever was open'); await press(p, 'date'); ok((await at()).sheet === 'A new date', 'an untouched form gives way to the next');
   await p.fill('.ws-form textarea >> nth=0', 'half a thought'); await press(p, 'board'); ok((await at()).sheet === 'A new date' && await p.inputValue('.ws-form textarea >> nth=0') === 'half a thought', 'one with words in it stays'); await p.evaluate(() => T.closeDialog());
   await p.evaluate(() => T.setView('today')); for (const x of ['Board', 'board:1', 'javascript:alert(1)', '']) await press(p, x); ok((await at()).v === 'today', 'a word that is not on the list opens nothing');
   // a press that started the app: the page asks for it by itself

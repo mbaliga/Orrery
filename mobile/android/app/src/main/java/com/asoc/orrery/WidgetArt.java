@@ -85,28 +85,36 @@ final class WidgetArt {
     static final class Sky extends Drawn {
         private final int[] group, open;
         private final boolean[] moving;
-        private final String words;
+        private final String[] words;
 
-        Sky(Context c, int[] group, int[] open, boolean[] moving, String words) { super(c); this.group = group; this.open = open; this.moving = moving; this.words = words; }
+        Sky(Context c, int[] group, int[] open, boolean[] moving, String[] words) { super(c); this.group = group; this.open = open; this.moving = moving; this.words = words; }
 
         @Override public void draw(Canvas g, int w, int h, float dp, boolean night) {
             colours(night);
             fill(ground);
             g.drawRect(0, 0, w, h, p);
-            // the words first, at the reader's own text size, so the sky takes the room that is left
-            float size = 13 * dp * Math.min(1.6f, c.getResources().getConfiguration().fontScale), pad = 16 * dp;
-            p.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-            p.setTextSize(size);
-            float wide = p.measureText(words);
-            if (wide > w - 2 * pad) { p.setTextSize(size * (w - 2 * pad) / wide); wide = w - 2 * pad; }
-            fill(quiet);
-            g.drawText(words, (w - wide) / 2, h - pad, p);
-            float bottom = h - pad - p.getTextSize() - 6 * dp;
+            // the words first, at the reader's own text size, so the sky takes the room that is left; a very small one has none
+            float edge = 16 * dp, top = edge, bottom = h - edge;
+            if (h < 90 * dp) { edge = 2 * dp; top = edge; bottom = h - edge; }
+            else {
+                String[] lines = w < 170 * dp ? words : new String[] { words[0] + ", " + words[1] };
+                float size = 13 * dp * Math.min(1.6f, c.getResources().getConfiguration().fontScale), wide = 0;
+                p.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+                p.setTextSize(size);
+                for (String l : lines) wide = Math.max(wide, p.measureText(l));
+                if (wide > w - 2 * edge) { size *= (w - 2 * edge) / wide; p.setTextSize(size); }
+                fill(quiet);
+                // a launcher crops a tall drawing a little at both ends
+                if (h > w) { top = 24 * dp; bottom = h - top; }
+                for (int i = 0; i < lines.length; i++) g.drawText(lines[i], (w - p.measureText(lines[i])) / 2, bottom - (lines.length - 1 - i) * size * 1.35f, p);
+                bottom -= lines.length * size * 1.35f + 4 * dp;
+            }
 
             int rings = 1, max = 1;
             for (int i = 0; i < group.length; i++) { rings = Math.max(rings, Math.min(5, group[i] + 1)); max = Math.max(max, open[i]); }
-            float x = w / 2f, y = (pad + bottom) / 2, big = Math.min(11 * dp, Math.min(w, bottom) / (rings * 2 + 5f)), rx = w / 2f - pad - big, ry = (bottom - pad) / 2 - big;
-            if (ry > rx * 1.15f) ry = rx * 1.15f;
+            float side = h < 90 * dp ? 2 * dp : w < 170 * dp ? 9 * dp : 16 * dp, big = Math.min(11 * dp, Math.min(w - 2 * side, bottom - top) / (Math.max(2, rings) * 4 + 2f));
+            float x = w / 2f, y = (top + bottom) / 2, rx = w / 2f - side - big, ry = (bottom - top) / 2 - big, small = Math.min(3.5f * dp, big * .55f);
+            if (ry > rx * 1.4f) ry = rx * 1.4f;
             stroke(rail, 1.2f * dp);
             for (int r = 1; r <= rings; r++) { float k = reach(r, rings); g.drawOval(new RectF(x - rx * k, y - ry * k, x + rx * k, y + ry * k), p); }
             fill(accent);
@@ -117,7 +125,7 @@ final class WidgetArt {
                 int r = group[i] % rings + 1;
                 double a = (seen[r]++ / (double) on[r]) * 2 * Math.PI + r * 2.4;         // evenly round their orbit, each orbit turned
                 float k = reach(r, rings), bx = x + rx * k * (float) Math.cos(a), by = y + ry * k * (float) Math.sin(a);
-                float size2 = open[i] == 0 ? 2.2f * dp : 3.5f * dp + (big - 3.5f * dp) * (float) Math.sqrt(open[i] / (double) max);
+                float size2 = open[i] == 0 ? small * .6f : small + (big - small) * (float) Math.sqrt(open[i] / (double) max);
                 fill(ground);
                 g.drawCircle(bx, by, size2 + 2 * dp, p);
                 if (moving[i]) { fill(ink); g.drawCircle(bx, by, size2, p); }

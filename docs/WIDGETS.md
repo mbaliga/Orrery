@@ -10,10 +10,10 @@ text and a screen reader, and asks for no permission.
 | Next date | The next day and time, and what is still open for it | The titles, and the dates after it | Time |
 | Board | Open tasks, by column | | Board |
 | Focus | The day's focus blocks on a 24 hour ring | | Focus. Start begins a block |
-| Sky | Projects without names. An orbit is a group, larger has more open, solid is in progress | | The sky |
+| Sky | Projects without names. An orbit is a group (from the sixth on they share), larger has more open, solid is in progress | | The sky |
 | Day | The measures you chose, for the newest day that has any | All figures | The day's measures |
 | Two weeks | Fourteen days of the first of them. A small ring is a day with none | All figures | The day's measures |
-| Add | Task, date, note, ask | | That form |
+| Add | Task, date, note | | That form |
 
 ## How it works
 
