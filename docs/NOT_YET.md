@@ -12,7 +12,7 @@ Kept honest on purpose: if it is on this list, no screen, listing or readme may 
 - Your code history is read by the scripts in `web/scan`, not by the app.
 
 **Every app**
-- No widgets, no global keys, no talk with other apps on the device, no notifications while the app is closed.
+- Home screen widgets on Android only ([how](WIDGETS.md)). No global keys, no talk with other apps on the device, no notifications while the app is closed.
 - Apps do not update themselves.
 - Attachments are not kept in the workspace, and voice input is only there where the browser has it.
 

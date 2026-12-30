@@ -18,6 +18,7 @@ npm run open:ios        # Xcode, on a Mac
 | iOS bundle id | `com.asoc.orrery` |
 | Version | `../web/VERSION` on Android; the same number in `ios/App/App.xcodeproj` (the lane compares them) |
 | Permissions | `INTERNET`, nothing else |
+| Home screen widgets | nine, on Android ([docs/WIDGETS.md](../docs/WIDGETS.md)) |
 
 ## What proves it
 

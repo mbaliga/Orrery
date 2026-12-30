@@ -1,0 +1,12 @@
+apply plugin: 'com.android.library'
+
+// The shared widget kit, copied (see README.md): plain Java and the platform's own views, no dependency.
+android {
+    namespace = "com.asystemofcells.widgetkit"
+    compileSdk = rootProject.ext.compileSdkVersion
+    defaultConfig { minSdkVersion rootProject.ext.minSdkVersion }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}

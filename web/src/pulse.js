@@ -167,7 +167,7 @@
   var LOG = T.store.get('focusblocks', []);
   function logBlock(startMs, sec, sound) {
     var min = Math.round(sec / 60); if (min < 5) return;
-    LOG.push({ at: new Date(startMs).toISOString(), min: min, sound: sound }); LOG = LOG.slice(-1000); T.store.set('focusblocks', LOG); T.renderDial(); paintSounds();
+    LOG.push({ at: new Date(startMs).toISOString(), min: min, sound: sound }); LOG = LOG.slice(-1000); T.store.set('focusblocks', LOG); T.renderDial(); paintSounds(); T.emit('focus');
   }
   T.focusLog = function () { return LOG; };
   // blocks in the last day, as the dial draws them; with none of your own, the ones the page came with (a sample's)

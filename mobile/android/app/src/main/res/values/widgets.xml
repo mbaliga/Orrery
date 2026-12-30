@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Every word the home screen widgets show or speak (docs/WIDGETS.md). Titles on the smallest widget have room for about twelve letters. -->
+<resources>
+    <string name="ow_needs">Needs you</string>
+    <string name="ow_needs_about">Decisions and checks only you can clear</string>
+    <string name="ow_plan">Plan</string>
+    <string name="ow_plan_about">What the day holds, and how full it is</string>
+    <string name="ow_dates">Next date</string>
+    <string name="ow_dates_about">The next dated thing, and what is still open for it</string>
+    <string name="ow_board">Board</string>
+    <string name="ow_board_about">How many tasks stand in each column</string>
+    <string name="ow_focus">Focus</string>
+    <string name="ow_focus_about">The day\'s focus blocks on a 24 hour ring</string>
+    <string name="ow_sky">Sky</string>
+    <string name="ow_sky_about">Your projects without names. Larger has more open, solid is in progress</string>
+    <string name="ow_measures">Day</string>
+    <string name="ow_measures_about">Steps, sitting, sleep and the other measures you keep</string>
+    <string name="ow_fortnight">Two weeks</string>
+    <string name="ow_fortnight_about">Fourteen days of your first measure</string>
+    <string name="ow_add">Add</string>
+    <string name="ow_add_about">A new task, date or note</string>
+
+    <string name="ow_set_up">Set up</string>
+    <string name="ow_set_up_body">Begin in Orrery</string>
+    <string name="ow_trouble">Refresh</string>
+    <string name="ow_trouble_body">Open Orrery to refresh this</string>
+    <string name="ow_nothing">Nothing</string>
+    <string name="ow_none">None</string>
+    <string name="ow_empty">Empty</string>
+    <string name="ow_hidden">Hidden</string>
+    <string name="ow_needs_none">No decision waits for you</string>
+    <string name="ow_plan_none">No work is planned</string>
+    <string name="ow_dates_none">No date ahead</string>
+    <string name="ow_board_none">No open tasks</string>
+    <string name="ow_focus_none">No focus block</string>
+    <string name="ow_sky_none">No project</string>
+    <string name="ow_measures_none">Import in Settings</string>
+
+    <!-- 30 Dec, 14:05 -->
+    <string name="ow_day_time">%1$s, %2$s</string>
+    <!-- Focus, 30 Dec -->
+    <string name="ow_named_day">%1$s, %2$s</string>
+    <!-- Needs you, 3 -->
+    <string name="ow_named_count">%1$s, %2$d</string>
+    <!-- 4 on 30 Dec -->
+    <string name="ow_n_on_day">%1$d on %2$s</string>
+    <string name="ow_waiting">%d waiting</string>
+    <string name="ow_nearest">First by %s</string>
+    <string name="ow_no_day">None has a day</string>
+    <string name="ow_to_do">%d to do</string>
+    <string name="ow_slots_name">Slots</string>
+    <!-- 2.5 of 3 -->
+    <string name="ow_of">%1$s of %2$s</string>
+    <!-- 2.5 of 3 slots taken -->
+    <string name="ow_slots">%s slots taken</string>
+    <string name="ow_dates_ahead">Dates</string>
+    <string name="ow_still_open">%d still open</string>
+    <string name="ow_ready">Ready</string>
+    <string name="ow_open">%d open</string>
+    <string name="ow_doing">In progress</string>
+    <string name="ow_doing_short">Doing</string>
+    <string name="ow_review">In review</string>
+    <string name="ow_review_short">Review</string>
+    <string name="ow_ready_column">Ready</string>
+    <string name="ow_backlog">Backlog</string>
+    <plurals name="ow_blocks"><item quantity="one">%d block</item><item quantity="other">%d blocks</item></plurals>
+    <plurals name="ow_projects"><item quantity="one">%d project</item><item quantity="other">%d projects</item></plurals>
+    <plurals name="ow_moving"><item quantity="one">%d has work in progress</item><item quantity="other">%d have work in progress</item></plurals>
+    <plurals name="ow_measures_kept"><item quantity="one">%d measure</item><item quantity="other">%d measures</item></plurals>
+    <!-- Steps 7,240 -->
+    <string name="ow_name_figure">%1$s %2$s</string>
+    <string name="ow_name_until">%1$s, to %2$s</string>
+    <string name="ow_from">From %s</string>
+    <string name="ow_counted_here">Counted while Orrery is open</string>
+
+    <string name="ow_m_steps">Steps</string>
+    <string name="ow_m_energy">Kcal</string>
+    <string name="ow_m_distance">Km</string>
+    <string name="ow_m_sitting">Sitting</string>
+    <string name="ow_m_sleep">Sleep</string>
+    <string name="ow_m_heart">Rest bpm</string>
+    <string name="ow_m_floors">Floors</string>
+    <string name="ow_m_active">Active min</string>
+
+    <string name="ow_show_titles">Show titles</string>
+    <string name="ow_hide_titles">Hide titles</string>
+    <string name="ow_show_figures">Show figures</string>
+    <string name="ow_hide_figures">Hide figures</string>
+    <string name="ow_start">Start a block</string>
+    <string name="ow_task">Task</string>
+    <string name="ow_date">Date</string>
+    <string name="ow_note">Note</string>
+
+    <!-- Made-up content for the launcher's widget list. -->
+    <string-array name="ow_sample_needs"><item>Choose the ferry timetable</item><item>Approve the lamp order</item><item>Say yes to the hall</item></string-array>
+    <string-array name="ow_sample_plan"><item>Draw the harbour map</item><item>Approve the lamp order</item><item>Write to the boatyard</item><item>Post the notice</item></string-array>
+    <string-array name="ow_sample_dates"><item>Lantern night</item><item>Harbour open day</item><item>Tide tables to print</item></string-array>
+</resources>
